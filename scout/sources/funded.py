@@ -21,12 +21,10 @@ FEEDS = {
     "TechCrunch Venture": "https://techcrunch.com/category/venture/feed/",
     "Crunchbase News": "https://news.crunchbase.com/feed/",
     "Inc42 (India)": "https://inc42.com/feed/",
-    "Tech.eu": "https://tech.eu/feed/",
     "TechCrunch Startups": "https://techcrunch.com/category/startups/feed/",
     "TechCrunch AI": "https://techcrunch.com/category/artificial-intelligence/feed/",
     "Crunchbase News Venture": "https://news.crunchbase.com/sections/venture/feed/",
     "YourStory (India)": "https://yourstory.com/feed",
-    "VCCircle (India)": "https://www.vccircle.com/rss",
     "Sifted (Europe)": "https://sifted.eu/feed",
 }
 
