@@ -43,8 +43,8 @@ def test_eligibility_rules():
     assert eligibility(job(location="", description="Remote role open to candidates in India"), S)[0] == "Open to India"
     assert eligibility(job(location="Remote (APAC)"), S)[0] == "Open to India"
     assert eligibility(job(location="Copenhagen", description="We offer relocation support"), S)[0] == "Visa sponsorship"
-    assert eligibility(job(location="Helsinki, Finland"), S)[0] == "Unclear"
-    assert eligibility(job(location="Remote", remote=True), S)[0] == "Unclear"
+    assert eligibility(job(location="Helsinki, Finland"), S)[0] == "Check"
+    assert eligibility(job(location="Remote", remote=True), S)[0] == "Check"
     assert eligibility(job(location="New York", description="We are unable to sponsor visas"), S)[0] == "Not eligible"
     assert eligibility(job(location="Amsterdam", description="Dutch is required"), S)[0] == "Not eligible"
     assert eligibility(job(location="London, UK"), S)[0] == "Not eligible"
@@ -91,7 +91,7 @@ def test_engineering_manager_titles_dropped():
 
 
 def test_plain_remote_location_is_unclear_not_dropped():
-    assert eligibility(job(location="Remote"), S)[0] == "Unclear"
+    assert eligibility(job(location="Remote"), S)[0] == "Check"
 
 
 def test_remote_ranks_above_bangalore_office():
@@ -102,6 +102,27 @@ def test_remote_ranks_above_bangalore_office():
 
 
 def test_global_remote_and_local_country_names():
-    assert eligibility(job(location="Remote, Global"), S)[0] == "Open to India"
-    assert eligibility(job(location="Solna, Sverige"), S)[0] == "Unclear"
-    assert eligibility(job(location=""), S)[0] == "Unclear"
+    assert eligibility(job(location="Remote, Global"), S)[0] == "Check"
+    assert eligibility(job(location="Solna, Sverige"), S)[0] == "Check"
+    assert eligibility(job(location=""), S)[0] == "Check"
+
+
+def test_strict_rules():
+    long_en = "We are a product team and you will work with our customers. " * 5
+    # worldwide but US hours -> not eligible
+    assert eligibility(job(location="Remote, Worldwide", description=long_en + "Must work US time zones."), S)[0] == "Not eligible"
+    # ad written in Swedish -> not eligible
+    sv = "Vi söker en produktägare med erfarenhet och du kommer att arbeta med teamet för att utveckla tjänsten och " * 4
+    assert eligibility(job(location="Stockholm, Sverige", description=sv), S)[0] == "Not eligible"
+    # job site confirmed India
+    j = job(location="Remote - worldwide incl. India"); j.verified_region = True
+    assert eligibility(j, S)[0] == "Open to India"
+
+
+def test_check_jobs_never_shortlisted():
+    from scout.models import Job as J
+    raw = [J(title="Senior Product Manager", company="C", source="T", url="https://e.com/1",
+             location="Remote", description="agentic llm ai platform enterprise automation workflow evaluation",
+             remote_flag=True)]
+    saved, short, _ = main.process(raw, S, set())
+    assert saved[0].status == "Check eligibility" and short == []

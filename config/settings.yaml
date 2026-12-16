@@ -85,6 +85,40 @@ not_eligible_words:      # -> "Not eligible"
   - swedish is required
   - danish is required
   - dutch is required
+restriction_words:       # a "worldwide" job that says any of these is not open to you
+  - us time zones
+  - u.s. time zones
+  - us timezone
+  - north american time zones
+  - est hours
+  - pst hours
+  - eastern time
+  - pacific time
+  - central time
+  - north america
+  - americas
+  - latam
+  - emea only
+  - europe only
+  - within europe
+  - european time zones
+  - eu time zones
+  - cet time zone
+  - uk hours
+  - based in the us
+  - based in the united states
+  - based in europe
+  - based in the uk
+  - located in the us
+  - located in the united states
+  - located in europe
+  - must reside
+  - must be located
+  - must live in
+  - work authorization
+  - work authorisation
+  - right to work
+  - eligible to work in
 target_countries:        # relocation countries; jobs here without sponsor words are "Unclear"
   - sweden
   - sverige

@@ -76,7 +76,9 @@ def process(raw: list[Job], settings: dict, seen: set[str]) -> tuple[list[Job], 
             continue
         FUNNEL["eligible"] += 1
         scoring.score(job, settings, senior)
-        if job.score >= settings["min_score"]:
+        if job.eligibility == "Check":
+            job.status = "Check eligibility"
+        elif job.score >= settings["min_score"] and job.eligibility in filters.STRONG:
             job.status = "Shortlisted"
         saved.append(job)
 
@@ -103,7 +105,7 @@ def write_run_summary(raw: list[Job], saved: list[Job], errors: list[str]) -> No
                   f"| New (not seen before) | {FUNNEL.get('new', 0)} |",
                   f"| Product manager titles at the right level | {FUNNEL.get('pm_title', 0)} |",
                   f"| Posted in the last 7 days | {FUNNEL.get('recent', 0)} |",
-                  f"| Open to India / sponsorship / unclear | {FUNNEL.get('eligible', 0)} |",
+                  f"| Open to India, Bangalore hybrid, sponsorship, or to check | {FUNNEL.get('eligible', 0)} |",
                   f"| Score 7+ (shortlist) | {sum(1 for j in saved if j.status == 'Shortlisted')} |"]
     lines += ["", "### Kept jobs (best first)", "", "| Score | Title | Company | Eligibility | Location | Link |",
               "| --- | --- | --- | --- | --- | --- |"]
@@ -159,7 +161,9 @@ def main() -> None:
     stats = {"date": date.today().isoformat(), "new": checked, "kept": len(saved)}
     print(f"Fetched {len(raw)} · new {checked} · saved {len(saved)} · shortlisted {len(shortlist)} · errors {len(errors)}")
     print("Filter funnel:", FUNNEL)
-    for j in DROPPED[:60]:
+    for j in saved:
+        print(f"  saved: [{j.status}] {j.score}/10 | {j.title} | {j.company} | {j.location} | {j.eligibility}: {j.eligibility_reason}")
+    for j in DROPPED[:0]:
         print(f"  not eligible: {j.title} | {j.company} | {j.location} | {j.eligibility_reason}")
     by_source: dict[str, int] = {}
     for j in raw:

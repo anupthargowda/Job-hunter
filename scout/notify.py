@@ -44,7 +44,7 @@ def send_digest(shortlist: list[Job], stats: dict) -> None:
     header = (f"<b>Job Scout · {stats['date']}</b>\n"
               f"{stats['new']} new jobs checked · {stats['kept']} saved · {len(shortlist)} on today's shortlist")
     if not shortlist:
-        _send(header + "\n\nNo jobs scored 7+ today. All saved jobs are in your sheet.")
+        _send(header + "\n\nNo confirmed matches scored 7+ today. Jobs marked 'Check eligibility' are in your sheet.")
         return
     messages, current = [], header
     for i, job in enumerate(shortlist, 1):

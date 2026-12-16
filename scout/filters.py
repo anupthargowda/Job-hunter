@@ -1,9 +1,26 @@
-"""Hard filters: role, seniority, age and eligibility from India."""
+"""Hard filters: role, seniority, age and eligibility from India.
+
+Eligibility is strict: a job only counts as open to you when the posting (or the job site's
+own data) says so. Anything uncertain is saved as "Check" and never sent as a shortlist.
+"""
 from __future__ import annotations
 
 import re
 
 from .models import Job
+
+STRONG = ("Open to India", "Visa sponsorship", "Bangalore hybrid/office")
+
+# Words that show an ad is written in another language (it will almost always need that language).
+_FOREIGN = {
+    "Swedish": ["och", "att", "för", "med", "som", "vi", "du", "erfarenhet", "arbeta", "tjänsten"],
+    "German": ["und", "der", "die", "das", "wir", "mit", "für", "eine", "sie", "erfahrung"],
+    "Dutch": ["en", "het", "een", "wij", "voor", "met", "zijn", "jouw", "ervaring", "je"],
+    "Danish": ["og", "at", "en", "vi", "med", "som", "har", "erfaring", "til", "du"],
+    "Finnish": ["ja", "on", "että", "sekä", "kanssa", "työ", "kokemusta", "meillä", "olet", "tehtävä"],
+    "French": ["et", "le", "la", "les", "des", "nous", "vous", "pour", "avec", "expérience"],
+}
+_ENGLISH = ["and", "the", "to", "of", "with", "you", "for", "our", "we", "experience"]
 
 
 def _has(text: str, words: list[str]) -> list[str]:
@@ -13,6 +30,17 @@ def _has(text: str, words: list[str]) -> list[str]:
         if re.search(r"(?<![a-z0-9])" + re.escape(w.lower()) + r"(?![a-z0-9])", text):
             found.append(w)
     return found
+
+
+def ad_language(text: str) -> str:
+    """Return 'English' or the name of the other language the ad is mostly written in."""
+    words = re.findall(r"[a-zåäöæøéü]+", text.lower())[:400]
+    if len(words) < 30:
+        return "English"
+    count = lambda vocab: sum(1 for w in words if w in vocab)
+    english = count(set(_ENGLISH))
+    lang, best = max(((name, count(set(v))) for name, v in _FOREIGN.items()), key=lambda x: x[1])
+    return lang if best > english * 1.5 and best >= 8 else "English"
 
 
 def role_ok(job: Job, s: dict) -> tuple[bool, bool]:
@@ -34,35 +62,46 @@ def fresh_enough(job: Job, s: dict) -> bool:
 
 
 def eligibility(job: Job, s: dict) -> tuple[str, str]:
-    """Label a job Open to India / Visa sponsorship / Unclear / Not eligible, with a reason."""
+    """Label a job Open to India / Bangalore hybrid/office / Visa sponsorship / Check / Not eligible."""
     location = job.location.lower()
     text = job.text_blob()
 
+    lang = ad_language(job.description)
+    if lang != "English":
+        return "Not eligible", f"ad is written in {lang}, so the role likely needs {lang}"
+
     blocked = _has(text, s["not_eligible_words"])
-    loc_india = _has(location, s["india_ok_words"])
-    text_india = _has(text, ["india", "apac"])
+    limits = _has(text, s.get("restriction_words", []))
     sponsor = _has(text, s["sponsor_words"])
     target = _has(location, s["target_countries"])
     is_remote = bool(job.remote_flag) or "remote" in location or "anywhere" in location
+    india_named = _has(location, ["india", "bangalore", "bengaluru", "apac", "asia", "asia pacific"])
+    worldwide = _has(location, ["anywhere", "worldwide", "work from anywhere", "global remote", "global"])
     bangalore = _has(location, ["bangalore", "bengaluru"])
 
-    if blocked and not (loc_india or text_india or sponsor):
-        return "Not eligible", f'says "{blocked[0]}"'
-    if loc_india:
-        wide = _has(location, ["anywhere", "worldwide", "work from anywhere", "global remote", "apac", "asia"])
-        if is_remote or wide:
-            return "Open to India", f'remote, location "{job.location}"'
-        if bangalore:
-            return "Bangalore hybrid/office", f'based in {bangalore[0].title()}, not fully remote'
+    india_phrase = _has(text, ["remote in india", "remote (india)", "remote - india", "india remote",
+                               "candidates in india", "based in india", "anywhere in india", "from india",
+                               "work from india", "located in india", "within india"])
+    if job.verified_region:
+        return "Open to India", f"job site confirms India is allowed ({job.location})"
+    if india_named:
+        if bangalore and not is_remote:
+            return "Bangalore hybrid/office", f"based in {bangalore[0].title()}, not fully remote"
+        if is_remote or _has(location, ["apac", "asia", "asia pacific"]):
+            return "Open to India", f'location says "{job.location}"'
         return "Not eligible", f'office in India outside Bangalore ("{job.location}")'
-    if text_india and (is_remote or not location.strip()):
-        return "Open to India", f'remote, description mentions "{text_india[0]}"'
-    if sponsor:
-        return "Visa sponsorship", f'mentions "{sponsor[0]}"'
+    if india_phrase and (is_remote or not location.strip()):
+        return "Open to India", f'posting says "{india_phrase[0]}"'
+    if blocked:
+        return "Not eligible", f'says "{blocked[0]}"'
+    if worldwide:
+        if limits:
+            return "Not eligible", f'listed as worldwide but says "{limits[0]}"'
+        return "Check", "listed as worldwide; no time-zone or country limit found - confirm before applying"
     if target:
-        return "Unclear", f"based in {target[0].title()}, no sponsorship mentioned - ask the recruiter"
-    if (job.remote_flag or "remote" in location) and not location.replace("remote", "").strip(" ,-()/"):
-        return "Unclear", "remote, no location limits stated"
-    if not location.strip():
-        return "Unclear", "location not stated - check the posting"
+        if sponsor:
+            return "Visa sponsorship", f'{target[0].title()} role that mentions "{sponsor[0]}"'
+        return "Check", f"based in {target[0].title()}, no sponsorship mentioned - ask the recruiter"
+    if not location.strip() or location.strip(" ,-()/") == "remote":
+        return "Check", "location not stated - confirm before applying"
     return "Not eligible", f'location "{job.location}" not open to India'

@@ -35,6 +35,7 @@ class Job:
     company_size: str = "size unknown"
     salary: str = ""
     remote_flag: Optional[bool] = None  # True when the source marks it remote
+    verified_region: bool = False       # True when the source itself confirms India is allowed
 
     # Filled in by filters and scoring
     eligibility: str = ""            # Open to India / Visa sponsorship / Unclear / Not eligible

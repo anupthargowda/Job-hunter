@@ -83,7 +83,7 @@ FIXTURES = {
 def offline(monkeypatch):
     def fake_get_json(url, params=None, timeout=20):
         host = url.split("/")[2]
-        if host == "himalayas.app" and params and params.get("offset"):
+        if host == "himalayas.app" and params and (params.get("page", 1) > 1 or params.get("q") != "product manager"):
             return {"jobs": []}
         if host == "www.arbeitnow.com" and params and params.get("page", 1) > 1:
             return {"data": []}
@@ -132,7 +132,7 @@ def test_eligibility_labels():
     _, saved, _, _ = run()
     assert by_title(saved, "Senior Product Manager, AI Platform").eligibility == "Open to India"
     assert by_title(saved, "Lead Product Manager - Speech AI").eligibility == "Visa sponsorship"
-    assert by_title(saved, "Forward Deployed Product Manager").eligibility == "Unclear"
+    assert by_title(saved, "Forward Deployed Product Manager").eligibility == "Check"
     assert by_title(saved, "Senior Product Manager, AI").eligibility == "Open to India"
 
 
@@ -185,4 +185,4 @@ def test_new_sources_labelled():
     assert by_title(saved, "Senior Product Manager & AI").eligibility == "Open to India"     # Jobicy, APAC
     assert by_title(saved, "Senior Product Manager (m/w/d)").eligibility == "Visa sponsorship"  # Arbeitnow
     eu = next(j for j in saved if j.source == "EURES")
-    assert eu.location == "Sweden" and eu.eligibility == "Unclear"
+    assert eu.location == "Sweden" and eu.eligibility == "Check"

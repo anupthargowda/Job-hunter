@@ -55,29 +55,51 @@ def remoteok(settings: dict) -> list[Job]:
 
 
 def himalayas(settings: dict) -> list[Job]:
-    """Himalayas public jobs API (newest first). Reads a few pages."""
-    jobs = []
-    for offset in range(0, 60, 20):
-        data = get_json("https://himalayas.app/jobs/api", params={"limit": 20, "offset": offset})
-        for item in data.get("jobs", []):
-            restrictions = item.get("locationRestrictions") or []
-            if isinstance(restrictions, list):
-                restrictions = ", ".join(str(r.get("name", r)) if isinstance(r, dict) else str(r) for r in restrictions)
-            salary = ""
-            if item.get("minSalary") and item.get("maxSalary"):
-                salary = f"{item.get('currency', 'USD')} {item['minSalary']:,}-{item['maxSalary']:,}"
-            jobs.append(Job(
-                title=item.get("title", ""),
-                company=item.get("companyName", ""),
-                source="Himalayas",
-                url=item.get("applicationLink") or item.get("guid", ""),
-                apply_url=item.get("applicationLink", ""),
-                location=restrictions or "Worldwide",
-                description=clean_text(item.get("description") or item.get("excerpt")),
-                posted=parse_date(item.get("pubDate")),
-                salary=salary,
-                remote_flag=True,
-            ))
+    """Himalayas search, limited to jobs open to candidates in India (includes worldwide roles).
+
+    Each job states where candidates must live and which time zones are allowed, so
+    eligibility comes from facts, not guesses. Covers many small companies.
+    """
+    jobs, seen = [], set()
+    for query in ("product manager", "product lead", "product owner"):
+        for page in range(1, 6):
+            data = get_json("https://himalayas.app/jobs/api/search",
+                            params={"q": query, "country": "IN", "sort": "recent", "page": page})
+            items = data.get("jobs", []) if isinstance(data, dict) else []
+            if not items:
+                break
+            for item in items:
+                guid = item.get("guid") or item.get("applicationLink")
+                if guid in seen:
+                    continue
+                seen.add(guid)
+                places = item.get("locationRestrictions") or []
+                places = [str(p.get("name", p)) if isinstance(p, dict) else str(p) for p in places]
+                zones = item.get("timezoneRestrictions") or []
+                india_ok = (not places) or any(p.lower() in ("india", "in") for p in places)
+                zone_ok = (not zones) or any(4.0 <= float(z) <= 7.0 for z in zones if str(z).lstrip("-").replace(".", "").isdigit())
+                if india_ok and zone_ok:
+                    location = "Remote - India" if places else "Remote - worldwide incl. India (no time-zone limit)"
+                elif not india_ok:
+                    location = "Remote - " + ", ".join(places)
+                else:
+                    location = "Remote - time zones UTC" + "/".join(str(z) for z in zones)
+                salary = ""
+                if item.get("minSalary") and item.get("maxSalary"):
+                    salary = f"{item.get('currency', 'USD')} {item['minSalary']:,}-{item['maxSalary']:,}"
+                jobs.append(Job(
+                    title=item.get("title", ""),
+                    company=item.get("companyName", ""),
+                    source="Himalayas",
+                    url=item.get("applicationLink") or guid or "",
+                    apply_url=item.get("applicationLink", ""),
+                    location=location,
+                    description=clean_text(item.get("description") or item.get("excerpt")),
+                    posted=parse_date(item.get("pubDate")),
+                    salary=salary,
+                    remote_flag=True,
+                    verified_region=india_ok and zone_ok,
+                ))
     return jobs
 
 
@@ -104,9 +126,12 @@ def jobtech_sweden(settings: dict) -> list[Job]:
 
 def jobicy(settings: dict) -> list[Job]:
     """Jobicy public remote-jobs API (no key). Asks to be called only a few times a day."""
-    data = get_json("https://jobicy.com/api/v2/remote-jobs", params={"count": 100, "tag": "product manager"})
+    items = []
+    for geo in ("apac", "anywhere"):
+        data = get_json("https://jobicy.com/api/v2/remote-jobs", params={"count": 100, "geo": geo, "tag": "product"})
+        items += data.get("jobs", []) if isinstance(data, dict) else []
     jobs = []
-    for item in data.get("jobs", []):
+    for item in items:
         salary = ""
         if item.get("annualSalaryMin") and item.get("annualSalaryMax"):
             salary = f"{item.get('salaryCurrency', 'USD')} {item['annualSalaryMin']}-{item['annualSalaryMax']}"
