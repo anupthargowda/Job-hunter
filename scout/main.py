@@ -17,6 +17,7 @@ from .sources.job_boards import BOARDS
 
 ROOT = Path(__file__).resolve().parent.parent
 FUNNEL: dict[str, int] = {}  # how many jobs survive each filter, for the run report
+DROPPED: list[Job] = []      # recent PM jobs dropped as not eligible, shown in the run report
 
 
 def load_settings() -> dict:
@@ -71,6 +72,7 @@ def process(raw: list[Job], settings: dict, seen: set[str]) -> tuple[list[Job], 
         FUNNEL["recent"] += 1
         job.eligibility, job.eligibility_reason = filters.eligibility(job, settings)
         if job.eligibility == "Not eligible":
+            DROPPED.append(job)
             continue
         FUNNEL["eligible"] += 1
         scoring.score(job, settings, senior)
@@ -109,6 +111,11 @@ def write_run_summary(raw: list[Job], saved: list[Job], errors: list[str]) -> No
         clean = lambda t: str(t).replace("|", "/")
         lines.append(f"| {j.score} | {clean(j.title)} | {clean(j.company)} | {j.eligibility} | "
                      f"{clean(j.location)[:40]} | [open]({j.url}) |")
+    if DROPPED:
+        lines += ["", "### Recent PM jobs dropped as not open to India", "", "| Title | Company | Location | Reason |",
+                  "| --- | --- | --- | --- |"]
+        lines += [f"| {str(j.title).replace('|', '/')} | {j.company} | {str(j.location)[:40]} | {j.eligibility_reason} |"
+                  for j in DROPPED[:40]]
     if errors:
         lines += ["", "### Source problems", ""] + [f"- {e}" for e in errors]
     with open(path, "a", encoding="utf-8") as f:
@@ -152,6 +159,8 @@ def main() -> None:
     stats = {"date": date.today().isoformat(), "new": checked, "kept": len(saved)}
     print(f"Fetched {len(raw)} · new {checked} · saved {len(saved)} · shortlisted {len(shortlist)} · errors {len(errors)}")
     print("Filter funnel:", FUNNEL)
+    for j in DROPPED[:60]:
+        print(f"  not eligible: {j.title} | {j.company} | {j.location} | {j.eligibility_reason}")
     by_source: dict[str, int] = {}
     for j in raw:
         by_source[j.source] = by_source.get(j.source, 0) + 1
