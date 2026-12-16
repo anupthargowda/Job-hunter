@@ -175,3 +175,21 @@ def test_language_requirement_phrases():
     long_en = "We are a product team and you will work with our customers. " * 5
     d = job(location="Karlskrona, Sverige", description=long_en + "Fluency in English and good knowledge of Swedish are required.")
     assert eligibility(d, S)[0] == "Not eligible"
+
+
+def test_germany_and_google_jobs(monkeypatch):
+    long_en = "We are a product team and you will work with our customers. " * 5
+    assert eligibility(job(location="Berlin, Germany", description=long_en), S)[0] == "Check"
+    assert eligibility(job(location="Munich", description=long_en + "We offer visa sponsorship."), S)[0] == "Visa sponsorship"
+    assert eligibility(job(location="Berlin", description=long_en + "Fluent German is required. We pay for German classes and offer relocation support."), S)[0] == "Visa sponsorship"
+    from scout.sources import google_jobs as g
+    assert g.posted_from_text("3 days ago").date() <= __import__("datetime").date.today()
+    monkeypatch.delenv("SERPAPI_KEY", raising=False)
+    assert g.google_jobs(S) == []          # skipped quietly until the key is added
+    monkeypatch.setenv("SERPAPI_KEY", "x")
+    monkeypatch.setattr(g, "get_json", lambda url, params=None, timeout=20: {"jobs_results": [
+        {"title": "Senior Product Manager", "company_name": "GCo", "location": "Bengaluru, Karnataka, India",
+         "via": "via LinkedIn", "description": "AI", "detected_extensions": {"posted_at": "2 days ago", "work_from_home": True},
+         "apply_options": [{"title": "Apply", "link": "https://example.com/g/1"}]}]})
+    out = g.google_jobs(S)
+    assert out and out[0].remote_flag and out[0].url == "https://example.com/g/1" and out[0].source == "Google Jobs (LinkedIn)"

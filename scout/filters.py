@@ -114,7 +114,7 @@ def eligibility(job: Job, s: dict) -> tuple[str, str]:
 
     blocked = _has(text, s["not_eligible_words"])
     if support:  # a language requirement is fine when they help you learn it
-        blocked = [b for b in blocked if not any(l in b for l in ("swedish", "danish", "dutch", "finnish"))]
+        blocked = [b for b in blocked if not any(l in b for l in ("swedish", "danish", "dutch", "finnish", "german"))]
     limits = _has(text, s.get("restriction_words", []))
     sponsor = _has(text, s["sponsor_words"])
     target = _has(location, s["target_countries"])

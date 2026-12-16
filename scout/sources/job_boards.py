@@ -230,7 +230,10 @@ def eures(settings: dict) -> list[Job]:
     return jobs
 
 
+from .google_jobs import google_jobs  # noqa: E402
+
 BOARDS = {
+    "google_jobs": google_jobs,
     "remotive": remotive,
     "remoteok": remoteok,
     "himalayas": himalayas,
