@@ -15,19 +15,28 @@ class SourceError(Exception):
     """Raised when a source can't be read; the run continues without it."""
 
 
-def get_json(url: str, params: Optional[dict] = None, timeout: int = 20) -> Any:
-    """GET a URL and return JSON, waiting at least 1 second between calls to the same host."""
+def get_json(url: str, params: Optional[dict] = None, timeout: int = 30) -> Any:
+    """GET a URL and return JSON, waiting at least 1 second between calls to the same host.
+
+    A slow site gets one more try before it is reported as a problem.
+    """
     host = url.split("/")[2]
-    wait = 1.0 - (time.time() - _last_call.get(host, 0))
-    if wait > 0:
-        time.sleep(wait)
-    try:
-        resp = requests.get(url, params=params, timeout=timeout,
-                            headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-    except requests.RequestException as exc:
-        raise SourceError(f"{host}: network error ({exc.__class__.__name__})") from exc
-    finally:
-        _last_call[host] = time.time()
+    resp = None
+    for attempt in (1, 2):
+        wait = 1.0 - (time.time() - _last_call.get(host, 0))
+        if wait > 0:
+            time.sleep(wait)
+        try:
+            resp = requests.get(url, params=params, timeout=timeout,
+                                headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+            break
+        except requests.Timeout as exc:
+            if attempt == 2:
+                raise SourceError(f"{host}: no reply after two tries (timeout)") from exc
+        except requests.RequestException as exc:
+            raise SourceError(f"{host}: network error ({exc.__class__.__name__})") from exc
+        finally:
+            _last_call[host] = time.time()
     if resp.status_code == 404:
         raise SourceError(f"{host}: not found (404) - check the company slug")
     if resp.status_code >= 400:

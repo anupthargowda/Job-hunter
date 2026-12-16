@@ -29,13 +29,18 @@ def google_jobs(settings: dict) -> list[Job]:
     key = os.environ.get("SERPAPI_KEY", "").strip()
     if not key:
         return []  # not set up yet: skip quietly
-    jobs = []
+    jobs, problems = [], []
     for search in settings.get("google_searches", []):
-        data = get_json("https://serpapi.com/search.json", params={
-            "engine": "google_jobs", "q": search["q"], "location": search.get("location", "India"),
-            "hl": "en", "api_key": key})
+        try:
+            data = get_json("https://serpapi.com/search.json", timeout=90, params={
+                "engine": "google_jobs", "q": search["q"], "location": search.get("location", "India"),
+                "hl": "en", "api_key": key})
+        except SourceError as exc:
+            problems.append(f'"{search["q"]}": {exc}')
+            continue
         if isinstance(data, dict) and data.get("error") and "hasn't returned any results" not in data["error"]:
-            raise SourceError(f"serpapi.com: {data['error']}")
+            problems.append(f'"{search["q"]}": {data["error"]}')
+            continue
         for item in data.get("jobs_results", []) if isinstance(data, dict) else []:
             ext = item.get("detected_extensions") or {}
             options = item.get("apply_options") or []
@@ -54,4 +59,9 @@ def google_jobs(settings: dict) -> list[Job]:
                 posted=posted_from_text(ext.get("posted_at", "")),
                 remote_flag=bool(ext.get("work_from_home")) or None,
             ))
+    print(f"Google Jobs: {len(settings.get('google_searches', []))} searches, {len(jobs)} jobs")
+    if problems and not jobs:
+        raise SourceError("serpapi.com: " + "; ".join(problems[:3]))
+    for p in problems:
+        print("  Google search problem:", p)
     return jobs
