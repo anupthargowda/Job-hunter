@@ -165,7 +165,7 @@ def arbeitnow(settings: dict) -> list[Job]:
     return jobs
 
 
-EURES_URL = "https://europa.eu/eures/eures-apps/searchengine/page/jv-search/search"
+EURES_URL = "https://europa.eu/eures/api/jv-searchengine/public/jv-search/search"
 
 
 def eures(settings: dict) -> list[Job]:
@@ -185,6 +185,7 @@ def eures(settings: dict) -> list[Job]:
             "positionScheduleCodes": [], "sectorCodes": [], "educationAndQualificationLevelCodes": [],
             "positionOfferingCodes": [], "locationCodes": countries, "euresFlagCodes": [],
             "otherBenefitsCodes": [], "requiredLanguages": [], "minNumberPost": None,
+            "sessionId": "job-scout", "requestLanguage": "en",
         }
         data = post_json(EURES_URL, body)
         for item in data.get("jvs", []) if isinstance(data, dict) else []:
