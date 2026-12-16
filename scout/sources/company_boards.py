@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from ..models import Job, clean_text
-from .base import get_json, parse_date
+from .base import SourceError, get_json, parse_date
 
 
 def greenhouse(company: dict) -> list[Job]:
@@ -76,4 +76,70 @@ def ashby(company: dict) -> list[Job]:
     return jobs
 
 
-BOARD_READERS = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby}
+def workable(company: dict) -> list[Job]:
+    slug = company["slug"]
+    data = get_json(f"https://apply.workable.com/api/v1/widget/accounts/{slug}", params={"details": "true"})
+    jobs = []
+    for item in data.get("jobs", []) if isinstance(data, dict) else []:
+        loc = ", ".join(x for x in [item.get("city"), item.get("country")] if x)
+        jobs.append(Job(
+            title=item.get("title", ""),
+            company=data.get("name") or company["name"],
+            source="Workable",
+            url=item.get("url") or item.get("shortlink", ""),
+            apply_url=item.get("application_url", "") or item.get("url", ""),
+            location=(loc + " (remote)") if item.get("telecommuting") else loc,
+            description=clean_text(item.get("description")),
+            posted=parse_date(item.get("published_on") or item.get("created_at")),
+            company_size=company.get("size", "size unknown"),
+            remote_flag=bool(item.get("telecommuting")) or None,
+        ))
+    return jobs
+
+
+def recruitee(company: dict) -> list[Job]:
+    slug = company["slug"]
+    data = get_json(f"https://{slug}.recruitee.com/api/offers/")
+    jobs = []
+    for item in data.get("offers", []) if isinstance(data, dict) else []:
+        jobs.append(Job(
+            title=item.get("title", ""),
+            company=item.get("company_name") or company["name"],
+            source="Recruitee",
+            url=item.get("careers_url", ""),
+            apply_url=item.get("careers_apply_url", "") or item.get("careers_url", ""),
+            location=item.get("location", "") + (" (remote)" if item.get("remote") else ""),
+            description=clean_text(item.get("description")),
+            posted=parse_date(item.get("published_at") or item.get("created_at")),
+            company_size=company.get("size", "size unknown"),
+            remote_flag=bool(item.get("remote")) or None,
+        ))
+    return jobs
+
+
+def smartrecruiters(company: dict) -> list[Job]:
+    slug = company["slug"]
+    data = get_json(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings", params={"limit": 100})
+    items = data.get("content", []) if isinstance(data, dict) else []
+    if not items:
+        raise SourceError("api.smartrecruiters.com: no postings under this name")
+    jobs = []
+    for item in items:
+        loc = item.get("location") or {}
+        place = ", ".join(x for x in [loc.get("city"), loc.get("country")] if x)
+        jobs.append(Job(
+            title=item.get("name", ""),
+            company=(item.get("company") or {}).get("name") or company["name"],
+            source="SmartRecruiters",
+            url=f"https://jobs.smartrecruiters.com/{slug}/{item.get('id', '')}",
+            location=(place + " (remote)") if loc.get("remote") else place,
+            description="",
+            posted=parse_date(item.get("releasedDate")),
+            company_size=company.get("size", "size unknown"),
+            remote_flag=bool(loc.get("remote")) or None,
+        ))
+    return jobs
+
+
+BOARD_READERS = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby,
+                 "workable": workable, "recruitee": recruitee, "smartrecruiters": smartrecruiters}

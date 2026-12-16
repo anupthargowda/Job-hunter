@@ -81,7 +81,7 @@ def test_csv_store_roundtrip(tmp_path):
 def test_company_list_is_well_formed():
     rows = main.load_companies()
     assert len(rows) >= 40
-    assert {r["ats"] for r in rows} <= {"greenhouse", "lever", "ashby"}
+    assert {r["ats"] for r in rows} <= {"greenhouse", "lever", "ashby", "workable", "recruitee", "smartrecruiters"}
     slugs = [(r["ats"], r["slug"]) for r in rows]
     assert len(slugs) == len(set(slugs)), "duplicate company rows"
 
@@ -153,4 +153,5 @@ def test_company_names_from_funding_headlines():
     assert company_from_headline("Acme Health secures $12M Series A") == "Acme Health"
     assert company_from_headline("Bengaluru-based Zippee bags $9M") == "Zippee"
     assert company_from_headline("How startups raise money in 2026") == ""
+    assert company_from_headline("Lovable Raises $200M Series B") == "Lovable"
     assert _slugs("Sarvam AI") == ["sarvamai", "sarvam-ai"]

@@ -21,16 +21,21 @@ FEEDS = {
     "TechCrunch Venture": "https://techcrunch.com/category/venture/feed/",
     "Crunchbase News": "https://news.crunchbase.com/feed/",
     "Inc42 (India)": "https://inc42.com/feed/",
-    "Entrackr (India)": "https://entrackr.com/feed/",
-    "EU-Startups": "https://www.eu-startups.com/feed/",
     "Tech.eu": "https://tech.eu/feed/",
+    "TechCrunch Startups": "https://techcrunch.com/category/startups/feed/",
+    "TechCrunch AI": "https://techcrunch.com/category/artificial-intelligence/feed/",
+    "Crunchbase News Venture": "https://news.crunchbase.com/sections/venture/feed/",
+    "YourStory (India)": "https://yourstory.com/feed",
+    "VCCircle (India)": "https://www.vccircle.com/rss",
+    "Sifted (Europe)": "https://sifted.eu/feed",
 }
 
 _RAISE = re.compile(
     r"^(?:[\w-]+-based |exclusive: |[\w ]+ startup )?"
     r"([A-Z][\w.&'-]*(?:\s(?:[A-Z][\w.&'-]*|AI|\.ai|Labs|Health|Pay)){0,3})"
     r"(?:,[^,]{0,60},)?\s+"
-    r"(?:raises|secures|bags|lands|closes|nabs|picks up|gets|grabs|scores|snags|banks|announces \$)",
+    r"(?i:raises|raised|secures|secured|bags|lands|closes|nabs|picks up|gets|grabs|scores|snags|banks|"
+    r"announces \$|announces funding|in funding|funding round|series [a-e]|seed round)",
 )
 _SKIP = {"The", "How", "Why", "What", "This", "These", "Startup", "Startups", "India", "Indian", "European",
          "Report", "Exclusive", "Funding", "Fintech", "AI", "VC", "Who", "Here"}
@@ -110,4 +115,5 @@ def recently_funded(settings: dict, errors: list[str]) -> list:
             if hit:
                 break
     print(f"Recently funded: {len(companies)} companies in the news, {found} with a readable job board, {len(jobs)} jobs")
+    print("  companies in the news:", ", ".join(companies))
     return jobs
