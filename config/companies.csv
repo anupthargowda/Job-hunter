@@ -1,51 +1,43 @@
 name,ats,slug,website,size,region,why,verified
-GitLab,greenhouse,gitlab,https://about.gitlab.com,1000+,,All-remote; hires in India,no
-Stripe,greenhouse,stripe,https://stripe.com,1000+,,Bengaluru office and remote roles,no
-Databricks,greenhouse,databricks,https://www.databricks.com,1000+,,AI/data platform; Bengaluru and Amsterdam,no
-Cloudflare,greenhouse,cloudflare,https://www.cloudflare.com,1000+,,Remote roles; Lisbon and London hubs,no
-Datadog,greenhouse,datadog,https://www.datadoghq.com,1000+,,Enterprise SaaS; Amsterdam office,no
-Twilio,greenhouse,twilio,https://www.twilio.com,1000+,,Remote-first; Bengaluru office,no
-MongoDB,greenhouse,mongodb,https://www.mongodb.com,1000+,,Gurugram and EU offices,no
-Okta,greenhouse,okta,https://www.okta.com,1000+,,Bengaluru office,no
-Figma,greenhouse,figma,https://www.figma.com,1000+,,Product-led SaaS,no
-Coinbase,greenhouse,coinbase,https://www.coinbase.com,1000+,,Remote-first; hires in India,no
-Dropbox,greenhouse,dropbox,https://www.dropbox.com,1000+,,Virtual-first,no
-Pinterest,greenhouse,pinterest,https://www.pinterest.com,1000+,,Remote roles,no
-Reddit,greenhouse,reddit,https://www.redditinc.com,1000+,,Remote roles,no
-Discord,greenhouse,discord,https://discord.com,500-1000,,Remote roles,no
-Anthropic,greenhouse,anthropic,https://www.anthropic.com,1000+,,AI lab; forward-deployed teams,no
-Grafana Labs,greenhouse,grafanalabs,https://grafana.com,1000+,,Remote-first; hires across APAC and EMEA,no
-Elastic,greenhouse,elastic,https://www.elastic.co,1000+,,Distributed; Dutch origin,no
-Samsara,greenhouse,samsara,https://www.samsara.com,1000+,,IoT and AI ops platform,no
-Airtable,greenhouse,airtable,https://www.airtable.com,500-1000,,AI workflow SaaS,no
-Asana,greenhouse,asana,https://asana.com,1000+,,Work management SaaS,no
-Intercom,greenhouse,intercom,https://www.intercom.com,1000+,,AI customer service (Fin),no
-Contentful,greenhouse,contentful,https://www.contentful.com,500-1000,,Remote roles in EMEA,no
-Adyen,greenhouse,adyen,https://www.adyen.com,1000+,,Amsterdam HQ; sponsors visas,no
-Miro,greenhouse,realtimeboardglobal,https://miro.com,1000+,,Amsterdam office; collaboration SaaS,no
-Canonical,greenhouse,canonical,https://canonical.com,1000+,,Remote worldwide,no
-Toast,greenhouse,toast,https://pos.toasttab.com,1000+,,Bengaluru office,no
-Affirm,greenhouse,affirm,https://www.affirm.com,1000+,,Remote-first,no
-Gusto,greenhouse,gusto,https://gusto.com,1000+,,Remote roles,no
-Instacart,greenhouse,instacart,https://www.instacart.com,1000+,,Flex-first,no
-Lyft,greenhouse,lyft,https://www.lyft.com,1000+,,Remote roles,no
-Spotify,lever,spotify,https://www.spotify.com,1000+,,Stockholm HQ; relocation packages,no
-Palantir,lever,palantir,https://www.palantir.com,1000+,,Forward-deployed model originated here,no
-Plaid,lever,plaid,https://plaid.com,1000+,,Fintech APIs,no
-Meesho,lever,meesho,https://www.meesho.com,1000+,,Bengaluru; remote-friendly,no
-Razorpay,lever,razorpay,https://razorpay.com,1000+,,Bengaluru fintech,no
-Zeta,lever,zeta,https://www.zeta.tech,1000+,,Bengaluru fintech platform,no
-OpenAI,ashby,openai,https://openai.com,1000+,,AI lab; forward-deployed teams,no
-Notion,ashby,notion,https://www.notion.so,500-1000,,AI workspace,no
-Ramp,ashby,ramp,https://ramp.com,1000+,,AI finance automation,no
-Deel,ashby,deel,https://www.deel.com,1000+,,Remote-first; hires in India,no
-Vanta,ashby,vanta,https://www.vanta.com,500-1000,,Compliance automation,no
-Zapier,ashby,zapier,https://zapier.com,500-1000,,All-remote; AI automation,no
-Retool,ashby,retool,https://retool.com,500-1000,,AI internal tools,no
-Docker,greenhouse,docker,https://www.docker.com,500-1000,,Remote-first,no
-HashiCorp,greenhouse,hashicorp,https://www.hashicorp.com,1000+,,Remote roles,no
-Wolt,greenhouse,wolt,https://wolt.com,1000+,,Helsinki HQ; relocation support,no
-Oura,greenhouse,oura,https://ouraring.com,500-1000,,Oulu/Helsinki health tech,no
-Pleo,greenhouse,pleo,https://www.pleo.io,500-1000,,Copenhagen fintech,no
-Mollie,greenhouse,mollie,https://www.mollie.com,500-1000,,Amsterdam fintech; sponsors visas,no
-Bunq,greenhouse,bunq,https://www.bunq.com,500-1000,,Amsterdam neobank,no
+GitLab,greenhouse,gitlab,https://about.gitlab.com,1000+,,All-remote; hires in India,yes
+Stripe,greenhouse,stripe,https://stripe.com,1000+,,Bengaluru office and remote roles,yes
+Databricks,greenhouse,databricks,https://www.databricks.com,1000+,,AI/data platform; Bengaluru and Amsterdam,yes
+Cloudflare,greenhouse,cloudflare,https://www.cloudflare.com,1000+,,Remote roles; Lisbon and London hubs,yes
+Datadog,greenhouse,datadog,https://www.datadoghq.com,1000+,,Enterprise SaaS; Amsterdam office,yes
+Twilio,greenhouse,twilio,https://www.twilio.com,1000+,,Remote-first; Bengaluru office,yes
+MongoDB,greenhouse,mongodb,https://www.mongodb.com,1000+,,Gurugram and EU offices,yes
+Okta,greenhouse,okta,https://www.okta.com,1000+,,Bengaluru office,yes
+Figma,greenhouse,figma,https://www.figma.com,1000+,,Product-led SaaS,yes
+Coinbase,greenhouse,coinbase,https://www.coinbase.com,1000+,,Remote-first; hires in India,yes
+Dropbox,greenhouse,dropbox,https://www.dropbox.com,1000+,,Virtual-first,yes
+Pinterest,greenhouse,pinterest,https://www.pinterest.com,1000+,,Remote roles,yes
+Reddit,greenhouse,reddit,https://www.redditinc.com,1000+,,Remote roles,yes
+Discord,greenhouse,discord,https://discord.com,500-1000,,Remote roles,yes
+Anthropic,greenhouse,anthropic,https://www.anthropic.com,1000+,,AI lab; forward-deployed teams,yes
+Grafana Labs,greenhouse,grafanalabs,https://grafana.com,1000+,,Remote-first; hires across APAC and EMEA,yes
+Elastic,greenhouse,elastic,https://www.elastic.co,1000+,,Distributed; Dutch origin,yes
+Samsara,greenhouse,samsara,https://www.samsara.com,1000+,,IoT and AI ops platform,yes
+Airtable,greenhouse,airtable,https://www.airtable.com,500-1000,,AI workflow SaaS,yes
+Asana,greenhouse,asana,https://asana.com,1000+,,Work management SaaS,yes
+Intercom,greenhouse,intercom,https://www.intercom.com,1000+,,AI customer service (Fin),yes
+Contentful,greenhouse,contentful,https://www.contentful.com,500-1000,,Remote roles in EMEA,yes
+Adyen,greenhouse,adyen,https://www.adyen.com,1000+,,Amsterdam HQ; sponsors visas,yes
+Miro,greenhouse,realtimeboardglobal,https://miro.com,1000+,,Amsterdam office; collaboration SaaS,yes
+Canonical,greenhouse,canonical,https://canonical.com,1000+,,Remote worldwide,yes
+Toast,greenhouse,toast,https://pos.toasttab.com,1000+,,Bengaluru office,yes
+Affirm,greenhouse,affirm,https://www.affirm.com,1000+,,Remote-first,yes
+Gusto,greenhouse,gusto,https://gusto.com,1000+,,Remote roles,yes
+Instacart,greenhouse,instacart,https://www.instacart.com,1000+,,Flex-first,yes
+Lyft,greenhouse,lyft,https://www.lyft.com,1000+,,Remote roles,yes
+Spotify,lever,spotify,https://www.spotify.com,1000+,,Stockholm HQ; relocation packages,yes
+Palantir,lever,palantir,https://www.palantir.com,1000+,,Forward-deployed model originated here,yes
+Meesho,lever,meesho,https://www.meesho.com,1000+,,Bengaluru; remote-friendly,yes
+Zeta,lever,zeta,https://www.zeta.tech,1000+,,Bengaluru fintech platform,yes
+OpenAI,ashby,openai,https://openai.com,1000+,,AI lab; forward-deployed teams,yes
+Notion,ashby,yestion,https://www.notion.so,500-1000,,AI workspace,yes
+Ramp,ashby,ramp,https://ramp.com,1000+,,AI finance automation,yes
+Deel,ashby,deel,https://www.deel.com,1000+,,Remote-first; hires in India,yes
+Vanta,ashby,vanta,https://www.vanta.com,500-1000,,Compliance automation,yes
+Zapier,ashby,zapier,https://zapier.com,500-1000,,All-remote; AI automation,yes
+Wolt,greenhouse,wolt,https://wolt.com,1000+,,Helsinki HQ; relocation support,yes
+Oura,greenhouse,oura,https://ouraring.com,500-1000,,Oulu/Helsinki health tech,yes

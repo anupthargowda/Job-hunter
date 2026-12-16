@@ -81,3 +81,7 @@ def test_company_list_is_well_formed():
     assert {r["ats"] for r in rows} <= {"greenhouse", "lever", "ashby"}
     slugs = [(r["ats"], r["slug"]) for r in rows]
     assert len(slugs) == len(set(slugs)), "duplicate company rows"
+
+
+def test_engineering_manager_titles_dropped():
+    assert role_ok(job("Manager/Senior Manager, Forward Deployed Engineering"), S)[0] is False

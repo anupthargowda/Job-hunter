@@ -31,6 +31,7 @@ title_exclude:           # any of these in the title drops the job
   - head of
   - chief
   - engineer
+  - engineering
   - designer
 seniority_words: [senior, sr, lead, staff, principal, forward deployed]
 
