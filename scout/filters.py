@@ -82,7 +82,12 @@ def eligibility(job: Job, s: dict) -> tuple[str, str]:
     india_phrase = _has(text, ["remote in india", "remote (india)", "remote - india", "india remote",
                                "candidates in india", "based in india", "anywhere in india", "from india",
                                "work from india", "located in india", "within india"])
+    only = re.search(r"\(([a-z ]+) only\)|\b([a-z]+) only\b", job.title.lower())
+    if only and "india" not in only.group(0):
+        return "Not eligible", f'title says "{only.group(0)}"'
     if job.verified_region:
+        if "worldwide" in location and (limits or blocked):
+            return "Not eligible", f'listed as worldwide but says "{(limits or blocked)[0]}"'
         return "Open to India", f"job site confirms India is allowed ({job.location})"
     if india_named:
         if bangalore and not is_remote:

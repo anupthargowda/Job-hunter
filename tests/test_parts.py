@@ -126,3 +126,8 @@ def test_check_jobs_never_shortlisted():
              remote_flag=True)]
     saved, short, _ = main.process(raw, S, set())
     assert saved[0].status == "Check eligibility" and short == []
+
+
+def test_title_limited_to_another_country():
+    j = job(title="Remote Product Manager (Ukraine only)", location="Remote - worldwide incl. India"); j.verified_region = True
+    assert eligibility(j, S)[0] == "Not eligible"
