@@ -99,3 +99,9 @@ def test_remote_ranks_above_bangalore_office():
     b = job(location="Bengaluru", description="agentic llm"); b.eligibility = "Bangalore hybrid/office"
     score(a, S, True); score(b, S, True)
     assert a.score > b.score
+
+
+def test_global_remote_and_local_country_names():
+    assert eligibility(job(location="Remote, Global"), S)[0] == "Open to India"
+    assert eligibility(job(location="Solna, Sverige"), S)[0] == "Unclear"
+    assert eligibility(job(location=""), S)[0] == "Unclear"

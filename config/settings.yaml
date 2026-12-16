@@ -51,6 +51,7 @@ india_ok_words:          # in location or description -> "Open to India"
   - worldwide
   - work from anywhere
   - global remote
+  - global
   - apac
   - asia
 sponsor_words:           # -> "Visa sponsorship"
@@ -86,16 +87,23 @@ not_eligible_words:      # -> "Not eligible"
   - dutch is required
 target_countries:        # relocation countries; jobs here without sponsor words are "Unclear"
   - sweden
+  - sverige
+  - solna
+  - uppsala
   - stockholm
   - gothenburg
   - malmo
   - denmark
+  - danmark
   - copenhagen
   - aarhus
   - finland
+  - suomi
+  - tampere
   - helsinki
   - espoo
   - netherlands
+  - nederland
   - amsterdam
   - rotterdam
   - utrecht
