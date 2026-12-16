@@ -34,3 +34,10 @@ jobs:
           else
             python -m scout.main
           fi
+      - name: Save results as a downloadable file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: job-scout-results
+          path: data/jobs.csv
+          if-no-files-found: ignore

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 from datetime import date
 from pathlib import Path
 
@@ -75,6 +76,30 @@ def process(raw: list[Job], settings: dict, seen: set[str]) -> tuple[list[Job], 
     return saved, shortlist, len(unique)
 
 
+def write_run_summary(raw: list[Job], saved: list[Job], errors: list[str]) -> None:
+    """On GitHub, show the results as a table on the run's page (Summary)."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    by_source: dict[str, int] = {}
+    for j in raw:
+        by_source[j.source] = by_source.get(j.source, 0) + 1
+    lines = ["## Job Scout results", "",
+             f"**{len(raw)} jobs collected** · **{len(saved)} kept after filters** · {len(errors)} source problems", "",
+             "### Jobs collected per source", "", "| Source | Jobs |", "| --- | --- |"]
+    lines += [f"| {s} | {n} |" for s, n in sorted(by_source.items())] or ["| (none) | 0 |"]
+    lines += ["", "### Kept jobs (best first)", "", "| Score | Title | Company | Eligibility | Location | Link |",
+              "| --- | --- | --- | --- | --- | --- |"]
+    for j in saved[:50]:
+        clean = lambda t: str(t).replace("|", "/")
+        lines.append(f"| {j.score} | {clean(j.title)} | {clean(j.company)} | {j.eligibility} | "
+                     f"{clean(j.location)[:40]} | [open]({j.url}) |")
+    if errors:
+        lines += ["", "### Source problems", ""] + [f"- {e}" for e in errors]
+    with open(path, "a", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def check_companies() -> None:
     """Try every company in companies.csv once and report which slugs work."""
     ok, bad = 0, []
@@ -108,6 +133,7 @@ def main() -> None:
     saved, shortlist, checked = process(raw, settings, db.seen_ids())
     db.append(saved)
 
+    write_run_summary(raw, saved, errors)
     stats = {"date": date.today().isoformat(), "new": checked, "kept": len(saved)}
     print(f"Fetched {len(raw)} · new {checked} · saved {len(saved)} · shortlisted {len(shortlist)} · errors {len(errors)}")
     for e in errors:

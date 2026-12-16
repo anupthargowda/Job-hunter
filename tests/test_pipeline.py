@@ -148,3 +148,13 @@ def test_digest_message(capsys):
     notify.send_digest(shortlist, {"date": "2026-12-16", "new": 9, "kept": 5})
     out = capsys.readouterr().out
     assert "Job Scout · 2026-12-16" in out and "Open posting" in out
+
+
+def test_run_summary_table(tmp_path, monkeypatch):
+    raw, saved, _, errors = run()
+    out = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(out))
+    main.write_run_summary(raw, saved, ["example problem"])
+    text = out.read_text()
+    assert "Jobs collected per source" in text and "| Greenhouse |" in text
+    assert "Senior Product Manager, AI Platform" in text and "example problem" in text
