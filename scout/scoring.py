@@ -20,7 +20,8 @@ def score(job: Job, s: dict, senior: bool) -> None:
     points += min(len(good) * 0.5, 3.0)
     points += 1.0 if senior else -1.0
     if job.eligibility in ("Open to India", "Visa sponsorship"):
-        points += 1.0
+        points += 1.0          # remote or relocation: first preference
+    # "Bangalore hybrid/office" gets no bonus, so remote roles rank above it
     points -= len(gaps)
 
     job.score = max(0, min(10, round(points)))

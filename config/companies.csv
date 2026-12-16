@@ -41,3 +41,73 @@ Vanta,ashby,vanta,https://www.vanta.com,500-1000,,Compliance automation,yes
 Zapier,ashby,zapier,https://zapier.com,500-1000,,All-remote; AI automation,yes
 Wolt,greenhouse,wolt,https://wolt.com,1000+,,Helsinki HQ; relocation support,yes
 Oura,greenhouse,oura,https://ouraring.com,500-1000,,Oulu/Helsinki health tech,yes
+Postman,greenhouse,postman,https://www.postman.com,500-1000,,Bengaluru HQ; API platform,no
+BrowserStack,greenhouse,browserstack,https://www.browserstack.com,1000+,,Mumbai/Bengaluru; remote-friendly,no
+Innovaccer,greenhouse,innovaccer,https://innovaccer.com,1000+,,Healthcare AI; India teams,no
+PhonePe,greenhouse,phonepe,https://www.phonepe.com,1000+,,Bengaluru fintech,no
+Groww,greenhouse,groww,https://groww.in,1000+,,Bengaluru fintech,no
+CRED,lever,cred,https://cred.club,500-1000,,Bengaluru fintech,no
+ShareChat,greenhouse,sharechat,https://sharechat.com,1000+,,Bengaluru consumer tech,no
+Dream11,lever,dreamsports,https://www.dreamsports.group,1000+,,Mumbai sports tech,no
+Darwinbox,lever,darwinbox,https://darwinbox.com,1000+,,HR SaaS; Hyderabad/Bengaluru,no
+Whatfix,lever,whatfix,https://whatfix.com,500-1000,,Bengaluru SaaS; digital adoption,no
+MoEngage,greenhouse,moengage,https://www.moengage.com,500-1000,,Bengaluru customer engagement SaaS,no
+CleverTap,lever,clevertap,https://clevertap.com,500-1000,,Mumbai/Bengaluru SaaS,no
+Chargebee,lever,chargebee,https://www.chargebee.com,1000+,,Chennai/Bengaluru SaaS,no
+Rubrik,greenhouse,rubrik,https://www.rubrik.com,1000+,,Bengaluru office,no
+ThoughtSpot,greenhouse,thoughtspot,https://www.thoughtspot.com,500-1000,,AI analytics; Bengaluru,no
+Harness,greenhouse,harnessinc,https://www.harness.io,1000+,,Bengaluru office,no
+Confluent,greenhouse,confluent,https://www.confluent.io,1000+,,Bengaluru office; remote roles,no
+Remote,greenhouse,remotecom,https://remote.com,1000+,,All-remote; hires globally,no
+Oyster HR,greenhouse,oysterhr,https://www.oysterhr.com,500-1000,,All-remote; hires globally,no
+Turing,lever,turing,https://www.turing.com,1000+,,Remote; India teams,no
+Mozilla,greenhouse,mozilla,https://www.mozilla.org,500-1000,,Remote roles,no
+Vercel,greenhouse,vercel,https://vercel.com,500-1000,,Remote-first,no
+CircleCI,greenhouse,circleci,https://circleci.com,500-1000,,Remote-first,no
+Cockroach Labs,greenhouse,cockroachlabs,https://www.cockroachlabs.com,500-1000,,Bengaluru office,no
+dbt Labs,greenhouse,dbtlabsinc,https://www.getdbt.com,500-1000,,Remote-first,no
+Fivetran,greenhouse,fivetran,https://www.fivetran.com,1000+,,Bengaluru office,no
+Amplitude,greenhouse,amplitude,https://amplitude.com,500-1000,,Product analytics,no
+Mixpanel,greenhouse,mixpanel,https://mixpanel.com,500-1000,,Product analytics,no
+Braze,greenhouse,braze,https://www.braze.com,1000+,,Customer engagement,no
+Lattice,greenhouse,lattice,https://lattice.com,500-1000,,HR SaaS; remote,no
+Outreach,greenhouse,outreach,https://www.outreach.io,1000+,,Sales AI,no
+Gong,greenhouse,gongio,https://www.gong.io,1000+,,Revenue AI,no
+Supabase,ashby,supabase,https://supabase.com,500-1000,,All-remote; hires globally,no
+PostHog,ashby,posthog,https://posthog.com,500-1000,,All-remote; hires globally,no
+Linear,ashby,linear,https://linear.app,500-1000,,Remote-first,no
+Cohere,ashby,cohere,https://cohere.com,500-1000,,AI lab; enterprise deployments,no
+Perplexity,ashby,perplexity,https://www.perplexity.ai,500-1000,,AI search,no
+ElevenLabs,ashby,elevenlabs,https://elevenlabs.io,500-1000,,Voice AI; remote-first,no
+Synthesia,ashby,synthesia,https://www.synthesia.io,500-1000,,AI video; remote in Europe,no
+Glean,greenhouse,gleanwork,https://www.glean.com,1000+,,Enterprise AI; Bengaluru office,no
+Scale AI,greenhouse,scaleai,https://scale.com,1000+,,AI data; forward-deployed teams,no
+Sierra,ashby,sierra,https://sierra.ai,500-1000,,AI agents; forward-deployed teams,no
+Harvey,ashby,harvey,https://www.harvey.ai,500-1000,,Legal AI; forward-deployed teams,no
+Writer,ashby,writer,https://writer.com,500-1000,,Enterprise AI agents,no
+Rippling,ashby,rippling,https://www.rippling.com,1000+,,Bengaluru office,no
+Atlan,lever,atlan,https://atlan.com,500-1000,,Data/AI governance; remote India,no
+Hasura,lever,hasura,https://hasura.io,500-1000,,Bengaluru; remote,no
+Sprinklr,greenhouse,sprinklr,https://www.sprinklr.com,1000+,,AI customer experience; India,no
+Freshworks,greenhouse,freshworks,https://www.freshworks.com,1000+,,Chennai/Bengaluru SaaS,no
+Zoho,lever,zoho,https://www.zoho.com,1000+,,Chennai SaaS,no
+Uniphore,greenhouse,uniphore,https://www.uniphore.com,500-1000,,Conversational AI; Chennai/Bengaluru,no
+Observe.AI,lever,observeai,https://www.observe.ai,500-1000,,Speech AI; Bengaluru,no
+Yellow.ai,lever,yellowai,https://yellow.ai,500-1000,,Conversational AI; Bengaluru,no
+Gupshup,lever,gupshup,https://www.gupshup.io,1000+,,Conversational messaging; Bengaluru,no
+HighRadius,lever,highradius,https://www.highradius.com,1000+,,AI finance SaaS; Hyderabad,no
+Icertis,lever,icertis,https://www.icertis.com,1000+,,Contract AI; Pune,no
+Mindtickle,greenhouse,mindtickle,https://www.mindtickle.com,500-1000,,Sales enablement; Pune,no
+LeadSquared,lever,leadsquared,https://www.leadsquared.com,1000+,,Bengaluru SaaS,no
+Wise,greenhouse,wise,https://wise.com,1000+,,Hyderabad office,no
+Canva,lever,canva,https://www.canva.com,1000+,,Remote roles,no
+Automation Anywhere,lever,automationanywhere,https://www.automationanywhere.com,1000+,,Bengaluru; agentic automation,no
+UiPath,greenhouse,uipath,https://www.uipath.com,1000+,,Bengaluru; agentic automation,no
+Celonis,greenhouse,celonis,https://www.celonis.com,1000+,,Process AI; Amsterdam,no
+Personio,greenhouse,personio,https://www.personio.com,1000+,,HR SaaS; Amsterdam,no
+Hotjar,greenhouse,hotjar,https://www.hotjar.com,500-1000,,All-remote,no
+Doist,greenhouse,doist,https://doist.com,500-1000,,All-remote,no
+Toptal,lever,toptal,https://www.toptal.com,1000+,,All-remote,no
+Andela,greenhouse,andela,https://andela.com,1000+,,Remote,no
+Kraken,lever,kraken123,https://www.kraken.com,1000+,,Remote-first,no
+Chainalysis,greenhouse,chainalysis,https://www.chainalysis.com,500-1000,,Remote roles,no

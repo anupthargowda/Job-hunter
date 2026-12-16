@@ -39,14 +39,24 @@ def eligibility(job: Job, s: dict) -> tuple[str, str]:
     text = job.text_blob()
 
     blocked = _has(text, s["not_eligible_words"])
-    india = _has(location, s["india_ok_words"]) or _has(text, ["india", "bangalore", "bengaluru", "apac"])
+    loc_india = _has(location, s["india_ok_words"])
+    text_india = _has(text, ["india", "apac"])
     sponsor = _has(text, s["sponsor_words"])
     target = _has(location, s["target_countries"])
+    is_remote = bool(job.remote_flag) or "remote" in location or "anywhere" in location
+    bangalore = _has(location, ["bangalore", "bengaluru"])
 
-    if blocked and not (india or sponsor):
+    if blocked and not (loc_india or text_india or sponsor):
         return "Not eligible", f'says "{blocked[0]}"'
-    if india:
-        return "Open to India", f'mentions "{india[0]}"'
+    if loc_india:
+        wide = _has(location, ["anywhere", "worldwide", "work from anywhere", "global remote", "apac", "asia"])
+        if is_remote or wide:
+            return "Open to India", f'remote, location "{job.location}"'
+        if bangalore:
+            return "Bangalore hybrid/office", f'based in {bangalore[0].title()}, not fully remote'
+        return "Not eligible", f'office in India outside Bangalore ("{job.location}")'
+    if text_india and (is_remote or not location.strip()):
+        return "Open to India", f'remote, description mentions "{text_india[0]}"'
     if sponsor:
         return "Visa sponsorship", f'mentions "{sponsor[0]}"'
     if target:

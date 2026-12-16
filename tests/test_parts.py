@@ -37,7 +37,10 @@ def test_role_filter():
 
 
 def test_eligibility_rules():
-    assert eligibility(job(location="Bengaluru, India"), S)[0] == "Open to India"
+    assert eligibility(job(location="Bengaluru, India"), S)[0] == "Bangalore hybrid/office"
+    assert eligibility(job(location="Remote - India"), S)[0] == "Open to India"
+    assert eligibility(job(location="Gurugram, India"), S)[0] == "Not eligible"
+    assert eligibility(job(location="", description="Remote role open to candidates in India"), S)[0] == "Open to India"
     assert eligibility(job(location="Remote (APAC)"), S)[0] == "Open to India"
     assert eligibility(job(location="Copenhagen", description="We offer relocation support"), S)[0] == "Visa sponsorship"
     assert eligibility(job(location="Helsinki, Finland"), S)[0] == "Unclear"
@@ -89,3 +92,10 @@ def test_engineering_manager_titles_dropped():
 
 def test_plain_remote_location_is_unclear_not_dropped():
     assert eligibility(job(location="Remote"), S)[0] == "Unclear"
+
+
+def test_remote_ranks_above_bangalore_office():
+    a = job(location="Remote - India", description="agentic llm"); a.eligibility = "Open to India"
+    b = job(location="Bengaluru", description="agentic llm"); b.eligibility = "Bangalore hybrid/office"
+    score(a, S, True); score(b, S, True)
+    assert a.score > b.score
