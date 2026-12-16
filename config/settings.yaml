@@ -2,6 +2,7 @@
 
 max_age_days: 7          # only jobs posted in the last 7 days
 min_score: 7             # 0-10; jobs at or above this go to the daily shortlist
+min_save_score: 4        # jobs scoring below this are not saved at all
 digest_size: 10          # how many jobs the phone message shows
 allow_plain_pm: true     # also keep "Product Manager" titles without "Senior/Lead" (scored 1 lower)
 

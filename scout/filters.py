@@ -43,6 +43,27 @@ def ad_language(text: str) -> str:
     return lang if best > english * 1.5 and best >= 8 else "English"
 
 
+_LANGS = r"(swedish|danish|dutch|finnish|german|norwegian|french|spanish|italian|polish)"
+_NEED = re.compile(
+    r"(fluen\w*|proficien\w*|good (?:command|knowledge) of|working knowledge of|native|business[- ]level|"
+    r"professional[- ]level|strong|excellent|very good)\W+(?:\w+\W+){0,4}?" + _LANGS
+    + r"|" + _LANGS + r"\W+(?:\w+\W+){0,6}?(required|requirement|is a must|must|mandatory|essential|needed|necessary)",
+    re.I)
+_SOFT = re.compile(r"advantage|a plus|plus\b|bonus|nice to have|preferred|desirable|beneficial|merit", re.I)
+
+
+def language_required(text: str) -> str:
+    """Return the language a posting requires (not just 'nice to have'), or ''."""
+    for sentence in re.split(r"(?<=[.;\n])", text):
+        m = _NEED.search(sentence)
+        if m and not _SOFT.search(sentence):
+            lang = next(g for g in m.groups() if g and g.lower() in
+                        ("swedish", "danish", "dutch", "finnish", "german", "norwegian", "french",
+                         "spanish", "italian", "polish"))
+            return lang.title()
+    return ""
+
+
 def role_ok(job: Job, s: dict) -> tuple[bool, bool]:
     """Return (keep, is_senior)."""
     title = job.title.lower()
@@ -86,6 +107,10 @@ def eligibility(job: Job, s: dict) -> tuple[str, str]:
     lang = ad_language(job.description)
     if lang != "English" and not support:
         return "Not eligible", f"ad is written in {lang}, so the role likely needs {lang}"
+
+    needed = language_required(job.description)
+    if needed and not support:
+        return "Not eligible", f"requires {needed} and offers no language support"
 
     blocked = _has(text, s["not_eligible_words"])
     if support:  # a language requirement is fine when they help you learn it

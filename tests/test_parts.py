@@ -163,3 +163,15 @@ def test_description_beats_job_site_location():
     assert eligibility(j, S)[0] == "Not eligible"
     k = job(location="Bengaluru, India", description="Must be authorized to work in the United States.")
     assert eligibility(k, S)[0] == "Not eligible"
+
+
+def test_language_requirement_phrases():
+    from scout.filters import language_required
+    assert language_required("Fluency in English and good knowledge of Swedish are required.") == "Swedish"
+    assert language_required("Dutch language skills are mandatory.") == "Dutch"
+    assert language_required("You speak fluent German.") == "German"
+    assert language_required("Knowledge of Swedish is an advantage.") == ""
+    assert language_required("German is a plus.") == ""
+    long_en = "We are a product team and you will work with our customers. " * 5
+    d = job(location="Karlskrona, Sverige", description=long_en + "Fluency in English and good knowledge of Swedish are required.")
+    assert eligibility(d, S)[0] == "Not eligible"

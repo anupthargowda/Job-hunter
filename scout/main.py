@@ -84,6 +84,8 @@ def process(raw: list[Job], settings: dict, seen: set[str]) -> tuple[list[Job], 
             continue
         FUNNEL["eligible"] += 1
         scoring.score(job, settings, senior)
+        if job.score < settings.get("min_save_score", 0):
+            continue  # weak match: not worth a row in your sheet
         if job.eligibility == "Check":
             job.status = "Check eligibility"
         elif job.score >= settings["min_score"] and job.eligibility in filters.STRONG:
