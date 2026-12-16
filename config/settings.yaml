@@ -1,0 +1,139 @@
+# Job Scout settings. Edit these values; no code changes needed.
+
+max_age_days: 7          # only jobs posted in the last 7 days
+min_score: 7             # 0-10; jobs at or above this go to the daily shortlist
+digest_size: 10          # how many jobs the phone message shows
+allow_plain_pm: true     # also keep "Product Manager" titles without "Senior/Lead" (scored 1 lower)
+
+sources:                 # turn a source off with false
+  company_boards: true   # Greenhouse / Lever / Ashby career pages from config/companies.csv
+  remotive: true
+  remoteok: true
+  himalayas: true
+  jobtech_sweden: true
+
+# --- Role filter -----------------------------------------------------------
+title_must_match:        # at least one must appear in the job title
+  - product manager
+  - product lead
+  - product owner
+  - forward deployed
+title_exclude:           # any of these in the title drops the job
+  - product marketing
+  - project manager
+  - program manager
+  - associate
+  - junior
+  - intern
+  - director
+  - vice president
+  - vp
+  - head of
+  - chief
+  - engineer
+  - designer
+seniority_words: [senior, sr, lead, staff, principal, forward deployed]
+
+# --- Eligibility (from India) ----------------------------------------------
+india_ok_words:          # in location or description -> "Open to India"
+  - india
+  - bangalore
+  - bengaluru
+  - anywhere
+  - worldwide
+  - work from anywhere
+  - global remote
+  - apac
+  - asia
+sponsor_words:           # -> "Visa sponsorship"
+  - visa sponsorship
+  - sponsor your visa
+  - we sponsor
+  - relocation package
+  - relocation support
+  - relocation assistance
+  - help you relocate
+not_eligible_words:      # -> "Not eligible"
+  - us only
+  - usa only
+  - united states only
+  - must be based in the us
+  - must reside in the us
+  - authorized to work in the united states
+  - authorization to work in the us
+  - unable to sponsor
+  - no visa sponsorship
+  - not able to sponsor
+  - cannot sponsor
+  - does not sponsor
+  - eu citizens only
+  - right to work in the uk
+  - canada only
+  - fluent swedish
+  - fluent danish
+  - fluent finnish
+  - fluent dutch
+  - swedish is required
+  - danish is required
+  - dutch is required
+target_countries:        # relocation countries; jobs here without sponsor words are "Unclear"
+  - sweden
+  - stockholm
+  - gothenburg
+  - malmo
+  - denmark
+  - copenhagen
+  - aarhus
+  - finland
+  - helsinki
+  - espoo
+  - netherlands
+  - amsterdam
+  - rotterdam
+  - utrecht
+  - eindhoven
+  - the hague
+
+# --- Fit scoring (0-10) -----------------------------------------------------
+strong_keywords:         # 1 point each, up to 5 points
+  - generative ai
+  - llm
+  - agentic
+  - ai agent
+  - machine learning
+  - speech
+  - computer vision
+  - forward deployed
+  - human-in-the-loop
+  - evaluation
+  - automation
+  - workflow
+good_keywords:           # 0.5 point each, up to 3 points
+  - ai
+  - platform
+  - enterprise
+  - b2b
+  - saas
+  - data
+  - sql
+  - analytics
+  - experimentation
+  - personalization
+  - 0 to 1
+  - zero to one
+  - customer
+  - healthtech
+  - healthcare
+  - media
+  - api
+gap_keywords:            # each one found costs 1 point and is listed as a gap
+  - phd
+  - 12+ years
+  - 15+ years
+  - payroll
+  - hardware
+  - semiconductor
+  - security clearance
+  - native german
+  - fluent german
+  - fluent french

@@ -1,0 +1,83 @@
+"""Unit tests for dates, eligibility edge cases, scoring limits and the CSV store."""
+from datetime import datetime, timezone
+
+from scout import main
+from scout.filters import eligibility, role_ok
+from scout.models import Job, clean_text
+from scout.scoring import score
+from scout.sources.base import parse_date
+from scout.store import COLUMNS, CsvStore
+
+S = main.load_settings()
+
+
+def job(title="Senior Product Manager", location="", description="", remote=None):
+    return Job(title=title, company="X", source="Test", url="https://example.com/x",
+               location=location, description=description, remote_flag=remote)
+
+
+def test_parse_date_formats():
+    assert parse_date("2026-12-14T10:00:00Z").year == 2026
+    assert parse_date("2026-12-14").day == 14
+    assert parse_date(1797000000).year == 2026                 # unix seconds
+    assert parse_date(1797000000000).year == 2026              # unix milliseconds
+    assert parse_date("not a date") is None and parse_date(None) is None
+
+
+def test_clean_text_strips_double_escaped_html():
+    assert clean_text("&amp;lt;p&amp;gt;Hello&amp;lt;/p&amp;gt;") == "Hello"
+
+
+def test_role_filter():
+    assert role_ok(job("Senior Product Manager, AI"), S) == (True, True)
+    assert role_ok(job("Product Manager"), S) == (True, False)
+    for bad in ["Director of Product", "Product Marketing Manager", "Associate Product Manager",
+                "Forward Deployed Engineer", "Technical Program Manager", "VP Product Management"]:
+        assert role_ok(job(bad), S)[0] is False, bad
+
+
+def test_eligibility_rules():
+    assert eligibility(job(location="Bengaluru, India"), S)[0] == "Open to India"
+    assert eligibility(job(location="Remote (APAC)"), S)[0] == "Open to India"
+    assert eligibility(job(location="Copenhagen", description="We offer relocation support"), S)[0] == "Visa sponsorship"
+    assert eligibility(job(location="Helsinki, Finland"), S)[0] == "Unclear"
+    assert eligibility(job(location="Remote", remote=True), S)[0] == "Unclear"
+    assert eligibility(job(location="New York", description="We are unable to sponsor visas"), S)[0] == "Not eligible"
+    assert eligibility(job(location="Amsterdam", description="Dutch is required"), S)[0] == "Not eligible"
+    assert eligibility(job(location="London, UK"), S)[0] == "Not eligible"
+
+
+def test_word_boundaries_avoid_false_matches():
+    # "vp" must not match inside other words; "ai" must not match inside "maintain"
+    assert role_ok(job("Senior Product Manager, VPN Platform"), S)[0] is True
+    j = job(description="maintain the email domain")
+    j.eligibility = "Unclear"
+    score(j, S, senior=True)
+    assert "ai" not in j.fit_reason
+
+
+def test_score_is_capped_and_gaps_lower_it():
+    rich = " ".join(S["strong_keywords"] + S["good_keywords"])
+    j = job(description=rich); j.eligibility = "Open to India"
+    score(j, S, senior=True)
+    assert j.score == 10
+    g = job(description=rich + " PhD required. Payroll. Security clearance."); g.eligibility = "Open to India"
+    score(g, S, senior=True)
+    assert g.score < 10 and "phd" in g.gaps
+
+
+def test_csv_store_roundtrip(tmp_path):
+    db = CsvStore(str(tmp_path / "jobs.csv"))
+    j = job(); j.posted = datetime(2026, 12, 14, tzinfo=timezone.utc)
+    db.append([j])
+    assert db.seen_ids() == {j.job_id}
+    header = (tmp_path / "jobs.csv").read_text().splitlines()[0].split(",")
+    assert header == COLUMNS
+
+
+def test_company_list_is_well_formed():
+    rows = main.load_companies()
+    assert len(rows) >= 40
+    assert {r["ats"] for r in rows} <= {"greenhouse", "lever", "ashby"}
+    slugs = [(r["ats"], r["slug"]) for r in rows]
+    assert len(slugs) == len(set(slugs)), "duplicate company rows"
