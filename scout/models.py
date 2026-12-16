@@ -36,6 +36,7 @@ class Job:
     salary: str = ""
     remote_flag: Optional[bool] = None  # True when the source marks it remote
     verified_region: bool = False       # True when the source itself confirms India is allowed
+    funding_note: str = ""              # funding headline, for recently funded companies
 
     # Filled in by filters and scoring
     eligibility: str = ""            # Open to India / Visa sponsorship / Unclear / Not eligible

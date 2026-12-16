@@ -61,16 +61,35 @@ def fresh_enough(job: Job, s: dict) -> bool:
     return age is None or age <= s["max_age_days"]
 
 
+def unwanted(job: Job, s: dict) -> str:
+    """Return a reason if the job is something you never want (Salesforce, niche finance), else ''."""
+    text = job.text_blob()
+    bad = _has(text, s.get("exclude_anywhere", []))
+    if bad:
+        return f'mentions "{bad[0]}"'
+    fin_words = s.get("finance_words", [])
+    in_title = _has(job.title.lower(), fin_words)
+    if in_title:
+        return f'finance role ("{in_title[0]}" in title)'
+    in_text = _has(job.description.lower(), fin_words)
+    if len(in_text) >= 3:
+        return f"finance-heavy role ({', '.join(in_text[:3])})"
+    return ""
+
+
 def eligibility(job: Job, s: dict) -> tuple[str, str]:
     """Label a job Open to India / Bangalore hybrid/office / Visa sponsorship / Check / Not eligible."""
     location = job.location.lower()
     text = job.text_blob()
 
+    support = _has(text, s.get("language_support_words", []))
     lang = ad_language(job.description)
-    if lang != "English":
+    if lang != "English" and not support:
         return "Not eligible", f"ad is written in {lang}, so the role likely needs {lang}"
 
     blocked = _has(text, s["not_eligible_words"])
+    if support:  # a language requirement is fine when they help you learn it
+        blocked = [b for b in blocked if not any(l in b for l in ("swedish", "danish", "dutch", "finnish"))]
     limits = _has(text, s.get("restriction_words", []))
     sponsor = _has(text, s["sponsor_words"])
     target = _has(location, s["target_countries"])

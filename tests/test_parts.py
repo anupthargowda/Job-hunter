@@ -131,3 +131,26 @@ def test_check_jobs_never_shortlisted():
 def test_title_limited_to_another_country():
     j = job(title="Remote Product Manager (Ukraine only)", location="Remote - worldwide incl. India"); j.verified_region = True
     assert eligibility(j, S)[0] == "Not eligible"
+
+
+def test_salesforce_and_finance_dropped():
+    from scout.filters import unwanted
+    assert unwanted(job(description="Own our Salesforce CRM roadmap"), S)
+    assert unwanted(job(title="Senior Product Manager, Payments"), S)
+    assert unwanted(job(description="lending, banking and trading products"), S)
+    assert unwanted(job(description="AI agents for customer support"), S) == ""
+
+
+def test_language_support_keeps_job():
+    long_en = "We are a product team and you will work with our customers. " * 5
+    assert eligibility(job(location="Amsterdam", description=long_en + "Dutch is required. We offer visa sponsorship."), S)[0] == "Not eligible"
+    assert eligibility(job(location="Amsterdam", description=long_en + "Dutch is required, and we pay for Dutch lessons. We offer visa sponsorship."), S)[0] == "Visa sponsorship"
+
+
+def test_company_names_from_funding_headlines():
+    from scout.sources.funded import company_from_headline, _slugs
+    assert company_from_headline("Sarvam AI raises $41M to build Indian LLMs") == "Sarvam AI"
+    assert company_from_headline("Acme Health secures $12M Series A") == "Acme Health"
+    assert company_from_headline("Bengaluru-based Zippee bags $9M") == "Zippee"
+    assert company_from_headline("How startups raise money in 2026") == ""
+    assert _slugs("Sarvam AI") == ["sarvamai", "sarvam-ai"]

@@ -6,7 +6,8 @@ digest_size: 10          # how many jobs the phone message shows
 allow_plain_pm: true     # also keep "Product Manager" titles without "Senior/Lead" (scored 1 lower)
 
 sources:                 # turn a source off with false
-  company_boards: true   # Greenhouse / Lever / Ashby career pages from config/companies.csv
+  company_boards: true
+  recently_funded: true # companies in startup funding news (last 30 days)   # Greenhouse / Lever / Ashby career pages from config/companies.csv
   remotive: true
   remoteok: true
   himalayas: true
@@ -15,6 +16,9 @@ sources:                 # turn a source off with false
   arbeitnow: true
   jobtech_sweden: true   # Sweden's public employment service
   eures: true            # EU's official job portal (Sweden, Denmark, Finland, Netherlands)
+
+funded_days: 30
+funded_max_companies: 80
 
 eures_countries: [se, dk, fi, nl]
 eures_keywords: [product manager, product owner]
@@ -85,6 +89,64 @@ not_eligible_words:      # -> "Not eligible"
   - swedish is required
   - danish is required
   - dutch is required
+# Language: jobs needing a local language are kept if the company offers to help you learn it
+language_support_words:
+  - language course
+  - language courses
+  - language classes
+  - language lessons
+  - language training
+  - language support
+  - learn swedish
+  - learn danish
+  - learn dutch
+  - learn finnish
+  - swedish lessons
+  - danish lessons
+  - dutch lessons
+  - finnish lessons
+  - swedish classes
+  - danish classes
+  - dutch classes
+  - finnish classes
+  - swedish for immigrants
+  - sfi
+
+# Never bring these (hard exclude, anywhere in the posting)
+exclude_anywhere:
+  - salesforce
+  - sfdc
+  - apex developer
+
+# Niche finance roles: dropped if the title has one of these words,
+# or the description mentions 3 or more of them
+finance_words:
+  - payments
+  - payment
+  - lending
+  - loan
+  - loans
+  - banking
+  - bank
+  - trading
+  - brokerage
+  - treasury
+  - accounting
+  - ledger
+  - credit card
+  - insurance
+  - underwriting
+  - tax
+  - payroll
+  - capital markets
+  - wealth management
+  - crypto
+  - defi
+  - fintech
+  - compliance
+  - kyc
+  - aml
+
 restriction_words:       # a "worldwide" job that says any of these is not open to you
   - us time zones
   - u.s. time zones

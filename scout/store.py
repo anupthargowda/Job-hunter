@@ -51,8 +51,9 @@ class SheetStore:
         return set(self.ws.col_values(1)[1:])
 
     def append(self, jobs: list[Job]) -> None:
+        """Insert new jobs at the top (under the header), newest first, so the latest is always on top."""
         if jobs:
-            self.ws.append_rows([to_row(j) for j in jobs], value_input_option="USER_ENTERED")
+            self.ws.insert_rows([to_row(j) for j in jobs], row=2, value_input_option="USER_ENTERED")
 
 
 class CsvStore:

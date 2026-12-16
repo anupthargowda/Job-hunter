@@ -23,9 +23,13 @@ def score(job: Job, s: dict, senior: bool) -> None:
         points += 1.0          # remote or relocation: first preference
     # "Bangalore hybrid/office" gets no bonus, so remote roles rank above it
     points -= len(gaps)
+    if job.funding_note:
+        points += 1.0          # recently funded companies are hiring and growing
 
     job.score = max(0, min(10, round(points)))
     matched = strong[:4] + [g for g in good if g not in strong][:3]
     job.fit_reason = "Matches: " + ", ".join(matched) if matched else "Few keyword matches"
+    if job.funding_note:
+        job.fit_reason = f"Recently funded ({job.funding_note}). " + job.fit_reason
     job.gaps = ", ".join(gaps) if gaps else ""
     job.key_requirements = [m.strip() for m in _REQ_LINE.findall(job.description)][:3]

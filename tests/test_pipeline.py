@@ -81,6 +81,8 @@ FIXTURES = {
 
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
+    from scout.sources import funded
+    monkeypatch.setattr(funded, "_fetch_feed", lambda url: [])
     def fake_get_json(url, params=None, timeout=20):
         host = url.split("/")[2]
         if host == "himalayas.app" and params and (params.get("page", 1) > 1 or params.get("q") != "product manager"):
@@ -142,7 +144,8 @@ def test_scores_and_shortlist():
     top = by_title(saved, "Senior Product Manager, AI Platform")
     assert top.score >= 7 and top.status == "Shortlisted"
     assert top.key_requirements and "6+ years" in top.key_requirements[0]
-    assert shortlist == sorted(shortlist, key=lambda j: j.score, reverse=True)
+    dates = [j.posted for j in shortlist]
+    assert dates == sorted(dates, reverse=True)   # newest first
 
 
 def test_dedupe_against_sheet():

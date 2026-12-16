@@ -13,6 +13,7 @@ from . import filters, notify, scoring, store
 from .models import Job
 from .sources.base import SourceError
 from .sources.company_boards import BOARD_READERS
+from .sources.funded import recently_funded
 from .sources.job_boards import BOARDS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +44,8 @@ def collect(settings: dict, errors: list[str]) -> list[Job]:
                 jobs += reader(company)
             except SourceError as exc:
                 errors.append(f"{company['name']} ({company['ats']}/{company['slug']}): {exc}")
+    if sources.get("recently_funded", True):
+        jobs += recently_funded(settings, errors)
     for name, reader in BOARDS.items():
         if not sources.get(name, True):
             continue
@@ -70,6 +73,11 @@ def process(raw: list[Job], settings: dict, seen: set[str]) -> tuple[list[Job], 
         if not filters.fresh_enough(job, settings):
             continue
         FUNNEL["recent"] += 1
+        reason = filters.unwanted(job, settings)
+        if reason:
+            job.eligibility, job.eligibility_reason = "Not eligible", reason
+            DROPPED.append(job)
+            continue
         job.eligibility, job.eligibility_reason = filters.eligibility(job, settings)
         if job.eligibility == "Not eligible":
             DROPPED.append(job)
@@ -82,7 +90,8 @@ def process(raw: list[Job], settings: dict, seen: set[str]) -> tuple[list[Job], 
             job.status = "Shortlisted"
         saved.append(job)
 
-    saved.sort(key=lambda j: (j.score, -(j.age_days or 99)), reverse=True)
+    # Newest postings first (jobs with no date go last); the shortlist keeps the same order
+    saved.sort(key=lambda j: (j.posted is not None, j.posted or 0), reverse=True)
     shortlist = [j for j in saved if j.status == "Shortlisted"][: settings["digest_size"]]
     return saved, shortlist, len(unique)
 

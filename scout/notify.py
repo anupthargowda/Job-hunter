@@ -30,7 +30,8 @@ def _send(text: str) -> bool:
 def _job_line(i: int, job: Job) -> str:
     e = html.escape
     parts = [f"<b>{i}. {e(job.title)}</b> - {e(job.company)}",
-             f"Score {job.score}/10 · {e(job.eligibility)} · {e(job.location or 'location not stated')}"]
+             f"Score {job.score}/10 · {e(job.eligibility)} · {e(job.location or 'location not stated')}",
+             f"Posted {job.posted.date().isoformat() if job.posted else 'date unknown'}"]
     if job.salary:
         parts.append(f"Salary: {e(job.salary)}")
     parts.append(e(job.fit_reason))
