@@ -68,6 +68,19 @@ sponsor_words:           # -> "Visa sponsorship"
   - help you relocate
 not_eligible_words:      # -> "Not eligible"
   - us only
+  - u.s. only
+  - us-only
+  - us based only
+  - only open to us
+  - only open to candidates in the us
+  - united states only
+  - must be a us citizen
+  - us citizens only
+  - us citizenship
+  - green card
+  - w-2
+  - w2 employee
+  - "1099"
   - usa only
   - united states only
   - must be based in the us

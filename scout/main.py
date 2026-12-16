@@ -153,6 +153,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Job Scout - Agent 1")
     parser.add_argument("--check-companies", action="store_true", help="test every company slug and report")
     parser.add_argument("--no-notify", action="store_true", help="don't send Telegram messages")
+    parser.add_argument("--rebuild", action="store_true", help="clear the sheet and re-check all jobs with today's rules")
     args = parser.parse_args()
 
     if args.check_companies:
@@ -162,6 +163,9 @@ def main() -> None:
     settings = load_settings()
     errors: list[str] = []
     db = store.open_store()
+    if args.rebuild:
+        db.clear()
+        print("Sheet cleared; re-checking all jobs with the current rules")
     raw = collect(settings, errors)
     saved, shortlist, checked = process(raw, settings, db.seen_ids())
     db.append(saved)

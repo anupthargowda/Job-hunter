@@ -8,7 +8,7 @@ on:
       mode:
         description: "What to run"
         type: choice
-        options: [daily-run, check-companies]
+        options: [daily-run, check-companies, rebuild-sheet]
         default: daily-run
 
 jobs:
@@ -31,6 +31,8 @@ jobs:
         run: |
           if [ "${{ github.event.inputs.mode }}" = "check-companies" ]; then
             python -m scout.main --check-companies
+          elif [ "${{ github.event.inputs.mode }}" = "rebuild-sheet" ]; then
+            python -m scout.main --rebuild
           else
             python -m scout.main
           fi

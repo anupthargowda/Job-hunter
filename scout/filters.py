@@ -27,7 +27,7 @@ def _has(text: str, words: list[str]) -> list[str]:
     """Return the words that appear in text as whole words/phrases."""
     found = []
     for w in words:
-        if re.search(r"(?<![a-z0-9])" + re.escape(w.lower()) + r"(?![a-z0-9])", text):
+        if re.search(r"(?<![a-z0-9])" + re.escape(str(w).lower()) + r"(?![a-z0-9])", text):
             found.append(w)
     return found
 
@@ -98,15 +98,18 @@ def eligibility(job: Job, s: dict) -> tuple[str, str]:
     worldwide = _has(location, ["anywhere", "worldwide", "work from anywhere", "global remote", "global"])
     bangalore = _has(location, ["bangalore", "bengaluru"])
 
-    india_phrase = _has(text, ["remote in india", "remote (india)", "remote - india", "india remote",
+    india_phrase = _has(job.description.lower(), ["remote in india", "remote (india)", "remote - india", "india remote",
                                "candidates in india", "based in india", "anywhere in india", "from india",
                                "work from india", "located in india", "within india"])
     only = re.search(r"\(([a-z ]+) only\)|\b([a-z]+) only\b", job.title.lower())
     if only and "india" not in only.group(0):
         return "Not eligible", f'title says "{only.group(0)}"'
+    # What the job description says always beats what the job site's location field claims
+    if blocked and not india_phrase:
+        return "Not eligible", f'description says "{blocked[0]}"'
     if job.verified_region:
-        if "worldwide" in location and (limits or blocked):
-            return "Not eligible", f'listed as worldwide but says "{(limits or blocked)[0]}"'
+        if "worldwide" in location and limits and not india_phrase:
+            return "Not eligible", f'listed as worldwide but says "{limits[0]}"'
         return "Open to India", f"job site confirms India is allowed ({job.location})"
     if india_named:
         if bangalore and not is_remote:

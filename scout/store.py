@@ -50,6 +50,10 @@ class SheetStore:
     def seen_ids(self) -> set[str]:
         return set(self.ws.col_values(1)[1:])
 
+    def clear(self) -> None:
+        """Remove every job row, keep the header."""
+        self.ws.batch_clear(["A2:X"])
+
     def append(self, jobs: list[Job]) -> None:
         """Insert new jobs at the top (under the header), newest first, so the latest is always on top."""
         if jobs:
@@ -69,6 +73,10 @@ class CsvStore:
     def seen_ids(self) -> set[str]:
         with self.path.open(newline="") as f:
             return {row["Job ID"] for row in csv.DictReader(f)}
+
+    def clear(self) -> None:
+        with self.path.open("w", newline="") as f:
+            csv.writer(f).writerow(COLUMNS)
 
     def append(self, jobs: list[Job]) -> None:
         with self.path.open("a", newline="") as f:

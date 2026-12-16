@@ -155,3 +155,11 @@ def test_company_names_from_funding_headlines():
     assert company_from_headline("How startups raise money in 2026") == ""
     assert company_from_headline("Lovable Raises $200M Series B") == "Lovable"
     assert _slugs("Sarvam AI") == ["sarvamai", "sarvam-ai"]
+
+
+def test_description_beats_job_site_location():
+    j = job(location="Remote - India", description="This role is US only. Remote across the United States.")
+    j.verified_region = True
+    assert eligibility(j, S)[0] == "Not eligible"
+    k = job(location="Bengaluru, India", description="Must be authorized to work in the United States.")
+    assert eligibility(k, S)[0] == "Not eligible"
