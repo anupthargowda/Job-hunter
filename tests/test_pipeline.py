@@ -55,6 +55,22 @@ FIXTURES = {
          "locationRestrictions": ["India", "Singapore"], "description": "Agentic AI, LLM, evaluation",
          "pubDate": int((NOW - timedelta(days=1)).timestamp())},
     ]},
+    "jobicy.com": {"jobs": [
+        {"jobTitle": "Senior Product Manager &amp; AI", "companyName": "JobiCo", "url": "https://example.com/jb/1",
+         "jobGeo": "APAC", "jobDescription": "LLM agents", "pubDate": "2026-12-15 10:00:00"},
+    ]},
+    "www.workingnomads.com": [
+        {"title": "Senior Product Manager", "company_name": "NomadCo", "url": "https://example.com/wn/1",
+         "location": "Anywhere", "description": "AI platform", "pub_date": ISO(1)},
+    ],
+    "www.arbeitnow.com": {"data": [
+        {"title": "Senior Product Manager (m/w/d)", "company_name": "BerlinCo", "url": "https://example.com/an/1",
+         "location": "Amsterdam", "remote": False, "description": "We offer visa sponsorship. AI.", "created_at": int(NOW.timestamp()) - 3600},
+    ]},
+    "europa.eu": {"jvs": [
+        {"id": "abc123", "title": "Senior Product Owner", "employer": {"name": "EU AB"},
+         "locationMap": {"SE": ["Stockholm"]}, "description": "Product role", "creationDate": int(NOW.timestamp() * 1000)},
+    ]},
     "jobsearch.api.jobtechdev.se": {"hits": [
         {"headline": "Senior Product Owner AI", "webpage_url": "https://example.com/se/1",
          "employer": {"name": "SvenskAB"}, "workplace_address": {"municipality": "Stockholm", "country": "Sverige"},
@@ -69,10 +85,13 @@ def offline(monkeypatch):
         host = url.split("/")[2]
         if host == "himalayas.app" and params and params.get("offset"):
             return {"jobs": []}
+        if host == "www.arbeitnow.com" and params and params.get("page", 1) > 1:
+            return {"data": []}
         return FIXTURES[host]
     monkeypatch.setattr(base, "get_json", fake_get_json)
     monkeypatch.setattr(company_boards, "get_json", fake_get_json)
     monkeypatch.setattr(job_boards, "get_json", fake_get_json)
+    monkeypatch.setattr(job_boards, "post_json", lambda url, body, timeout=30: FIXTURES[url.split("/")[2]] if body["keywords"][0]["keyword"] == "product manager" else {"jvs": []})
     monkeypatch.setattr(main, "load_companies", lambda: [
         {"name": "GHCo", "ats": "greenhouse", "slug": "ghco", "size": "1000+"},
         {"name": "LeverCo", "ats": "lever", "slug": "leverco", "size": "1000+"},
@@ -95,7 +114,8 @@ def by_title(jobs, title):
 def test_collects_every_source():
     raw, *_ , errors = run()
     assert errors == []
-    assert {j.source for j in raw} == {"Greenhouse", "Lever", "Ashby", "Remotive", "Remote OK", "Himalayas", "Arbetsförmedlingen"}
+    assert {j.source for j in raw} == {"Greenhouse", "Lever", "Ashby", "Remotive", "Remote OK", "Himalayas", "Jobicy",
+                                        "Working Nomads", "Arbeitnow", "Arbetsförmedlingen", "EURES"}
 
 
 def test_filters_drop_ineligible_wrong_role_and_old_jobs():
@@ -158,3 +178,11 @@ def test_run_summary_table(tmp_path, monkeypatch):
     text = out.read_text()
     assert "Jobs collected per source" in text and "| Greenhouse |" in text
     assert "Senior Product Manager, AI Platform" in text and "example problem" in text
+
+
+def test_new_sources_labelled():
+    _, saved, _, _ = run()
+    assert by_title(saved, "Senior Product Manager & AI").eligibility == "Open to India"     # Jobicy, APAC
+    assert by_title(saved, "Senior Product Manager (m/w/d)").eligibility == "Visa sponsorship"  # Arbeitnow
+    eu = next(j for j in saved if j.source == "EURES")
+    assert eu.location == "Sweden" and eu.eligibility == "Unclear"

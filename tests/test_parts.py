@@ -85,3 +85,7 @@ def test_company_list_is_well_formed():
 
 def test_engineering_manager_titles_dropped():
     assert role_ok(job("Manager/Senior Manager, Forward Deployed Engineering"), S)[0] is False
+
+
+def test_plain_remote_location_is_unclear_not_dropped():
+    assert eligibility(job(location="Remote"), S)[0] == "Unclear"

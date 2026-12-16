@@ -10,7 +10,14 @@ sources:                 # turn a source off with false
   remotive: true
   remoteok: true
   himalayas: true
-  jobtech_sweden: true
+  jobicy: true
+  working_nomads: true
+  arbeitnow: true
+  jobtech_sweden: true   # Sweden's public employment service
+  eures: true            # EU's official job portal (Sweden, Denmark, Finland, Netherlands)
+
+eures_countries: [se, dk, fi, nl]
+eures_keywords: [product manager, product owner]
 
 # --- Role filter -----------------------------------------------------------
 title_must_match:        # at least one must appear in the job title

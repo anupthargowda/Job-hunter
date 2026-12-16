@@ -16,6 +16,7 @@ from .sources.company_boards import BOARD_READERS
 from .sources.job_boards import BOARDS
 
 ROOT = Path(__file__).resolve().parent.parent
+FUNNEL: dict[str, int] = {}  # how many jobs survive each filter, for the run report
 
 
 def load_settings() -> dict:
@@ -59,13 +60,19 @@ def process(raw: list[Job], settings: dict, seen: set[str]) -> tuple[list[Job], 
             unique.setdefault(job.job_id, job)
 
     saved = []
+    FUNNEL.update(collected=len(raw), new=len(unique), pm_title=0, recent=0, eligible=0)
     for job in unique.values():
         keep, senior = filters.role_ok(job, settings)
-        if not keep or not filters.fresh_enough(job, settings):
+        if not keep:
             continue
+        FUNNEL["pm_title"] += 1
+        if not filters.fresh_enough(job, settings):
+            continue
+        FUNNEL["recent"] += 1
         job.eligibility, job.eligibility_reason = filters.eligibility(job, settings)
         if job.eligibility == "Not eligible":
             continue
+        FUNNEL["eligible"] += 1
         scoring.score(job, settings, senior)
         if job.score >= settings["min_score"]:
             job.status = "Shortlisted"
@@ -88,6 +95,14 @@ def write_run_summary(raw: list[Job], saved: list[Job], errors: list[str]) -> No
              f"**{len(raw)} jobs collected** · **{len(saved)} kept after filters** · {len(errors)} source problems", "",
              "### Jobs collected per source", "", "| Source | Jobs |", "| --- | --- |"]
     lines += [f"| {s} | {n} |" for s, n in sorted(by_source.items())] or ["| (none) | 0 |"]
+    if FUNNEL:
+        lines += ["", "### How the filters narrowed it down", "", "| Step | Jobs left |", "| --- | --- |",
+                  f"| Collected from all sources | {FUNNEL.get('collected', 0)} |",
+                  f"| New (not seen before) | {FUNNEL.get('new', 0)} |",
+                  f"| Product manager titles at the right level | {FUNNEL.get('pm_title', 0)} |",
+                  f"| Posted in the last 7 days | {FUNNEL.get('recent', 0)} |",
+                  f"| Open to India / sponsorship / unclear | {FUNNEL.get('eligible', 0)} |",
+                  f"| Score 7+ (shortlist) | {sum(1 for j in saved if j.status == 'Shortlisted')} |"]
     lines += ["", "### Kept jobs (best first)", "", "| Score | Title | Company | Eligibility | Location | Link |",
               "| --- | --- | --- | --- | --- | --- |"]
     for j in saved[:50]:
@@ -136,6 +151,11 @@ def main() -> None:
     write_run_summary(raw, saved, errors)
     stats = {"date": date.today().isoformat(), "new": checked, "kept": len(saved)}
     print(f"Fetched {len(raw)} · new {checked} · saved {len(saved)} · shortlisted {len(shortlist)} · errors {len(errors)}")
+    print("Filter funnel:", FUNNEL)
+    by_source: dict[str, int] = {}
+    for j in raw:
+        by_source[j.source] = by_source.get(j.source, 0) + 1
+    print("Jobs per source:", by_source)
     for e in errors:
         print("  source problem:", e)
     if not args.no_notify:

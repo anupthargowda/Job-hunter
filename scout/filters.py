@@ -51,6 +51,6 @@ def eligibility(job: Job, s: dict) -> tuple[str, str]:
         return "Visa sponsorship", f'mentions "{sponsor[0]}"'
     if target:
         return "Unclear", f"based in {target[0].title()}, no sponsorship mentioned - ask the recruiter"
-    if job.remote_flag and not location.strip("remote ,-"):
+    if (job.remote_flag or "remote" in location) and not location.replace("remote", "").strip(" ,-()/"):
         return "Unclear", "remote, no location limits stated"
     return "Not eligible", f'location "{job.location or "not stated"}" not open to India'

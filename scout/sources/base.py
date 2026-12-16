@@ -38,6 +38,28 @@ def get_json(url: str, params: Optional[dict] = None, timeout: int = 20) -> Any:
         raise SourceError(f"{host}: response was not JSON") from exc
 
 
+def post_json(url: str, body: dict, timeout: int = 30) -> Any:
+    """POST JSON and return JSON (same politeness rules as get_json)."""
+    host = url.split("/")[2]
+    wait = 1.0 - (time.time() - _last_call.get(host, 0))
+    if wait > 0:
+        time.sleep(wait)
+    try:
+        resp = requests.post(url, json=body, timeout=timeout,
+                             headers={"User-Agent": USER_AGENT, "Accept": "application/json",
+                                      "Content-Type": "application/json"})
+    except requests.RequestException as exc:
+        raise SourceError(f"{host}: network error ({exc.__class__.__name__})") from exc
+    finally:
+        _last_call[host] = time.time()
+    if resp.status_code >= 400:
+        raise SourceError(f"{host}: HTTP {resp.status_code}: {resp.text[:200]}")
+    try:
+        return resp.json()
+    except ValueError as exc:
+        raise SourceError(f"{host}: response was not JSON: {resp.text[:200]}") from exc
+
+
 def parse_date(value: Any) -> Optional[datetime]:
     """Accept ISO strings, 'YYYY-MM-DD', or unix seconds / milliseconds."""
     if value in (None, ""):
