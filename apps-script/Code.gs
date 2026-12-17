@@ -65,8 +65,29 @@ function setup() {
   ScriptApp.newTrigger('poll').timeBased().everyMinutes(1).create();
   // Ask for the "send email" permission now, during setup, not later. (Sending only; no reading.)
   MailApp.getRemainingDailyQuota();
-  telegram_('sendMessage', {chat_id: chatId_(), parse_mode: 'HTML',
+  var res = telegram_('sendMessage', {chat_id: chatId_(), parse_mode: 'HTML',
     text: '<b>Approvals are connected.</b>\nTap ✅ ✏️ ❌ under any draft and I will act within about a minute.'});
+  if (!res.ok) {
+    var why = res.description || 'no reply from Telegram';
+    var hint = /Not Found|Unauthorized/.test(why) ? 'The TELEGRAM_BOT_TOKEN value is wrong. Copy it again from BotFather (tap the token once).'
+      : /chat not found/.test(why) ? 'The TELEGRAM_CHAT_ID is wrong, or you have not pressed Start in your bot yet.'
+      : /bot can't send messages to the bot/.test(why) ? 'TELEGRAM_CHAT_ID is the bot\'s number. Use your own Id from @userinfobot.'
+      : 'Check both Telegram values in Script properties.';
+    throw new Error('Telegram said: "' + why + '". ' + hint);
+  }
+  Logger.log('All set: Telegram message sent, checking every minute.');
+}
+
+/** Run this if something seems wrong: it checks each setting and says what to fix. */
+function checkSettings() {
+  var p = props_();
+  var token = String(p.TELEGRAM_BOT_TOKEN || '');
+  Logger.log('TELEGRAM_BOT_TOKEN: ' + (token ? token.length + ' characters, looks right: ' + /\d{6,}:[A-Za-z0-9_-]{20,}/.test(token) : 'MISSING'));
+  Logger.log('TELEGRAM_CHAT_ID: ' + (p.TELEGRAM_CHAT_ID ? 'digits only: ' + /^-?\d+$/.test(String(p.TELEGRAM_CHAT_ID).trim()) : 'MISSING'));
+  Logger.log('GEMINI_API_KEY: ' + (p.GEMINI_API_KEY ? String(p.GEMINI_API_KEY).trim().length + ' characters' : 'MISSING'));
+  var me = telegram_('getMe', {});
+  Logger.log('Telegram bot: ' + (me.ok ? '@' + me.result.username + ' (token works)' : 'token rejected: ' + me.description));
+  Logger.log('Script properties seen: ' + Object.keys(p).join(', '));
 }
 
 // ---------- main loop (every minute) ----------
