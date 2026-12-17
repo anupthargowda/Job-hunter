@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import os
+import re
 
 import requests
 
@@ -12,8 +13,10 @@ MAX_LEN = 3900  # Telegram's limit is 4096 characters per message
 
 
 def _send(text: str) -> bool:
-    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    raw_token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    found = re.search(r"(\d{6,}:[A-Za-z0-9_-]{20,})", raw_token)   # accepts the token even inside a link or with "bot" in front
+    token = found.group(1) if found else raw_token.strip()
+    chat_id = re.sub(r"[^0-9-]", "", os.environ.get("TELEGRAM_CHAT_ID", ""))
     if not (token and chat_id):
         print("\n--- Telegram not set up; message would be: ---\n" + text)
         return False

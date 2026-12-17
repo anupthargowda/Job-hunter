@@ -164,6 +164,10 @@ def main() -> None:
         return
     if args.test_telegram:
         ok = notify._send("<b>Job Scout is connected</b>\nYour daily shortlist will arrive here every morning at 7:00 AM.")
+        tok = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+        cid = os.environ.get("TELEGRAM_CHAT_ID", "")
+        print(f"Token: {len(tok.strip())} characters, looks like a token: {bool(__import__('re').search(r'\d{6,}:[A-Za-z0-9_-]{20,}', tok))}")
+        print(f"Chat ID: {len(cid.strip())} characters, digits only: {cid.strip().lstrip('-').isdigit()}")
         print("Telegram test message sent" if ok else "Telegram test message FAILED")
         raise SystemExit(0 if ok else 1)
 
