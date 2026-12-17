@@ -156,11 +156,16 @@ def main() -> None:
     parser.add_argument("--check-companies", action="store_true", help="test every company slug and report")
     parser.add_argument("--no-notify", action="store_true", help="don't send Telegram messages")
     parser.add_argument("--rebuild", action="store_true", help="clear the sheet and re-check all jobs with today's rules")
+    parser.add_argument("--test-telegram", action="store_true", help="send one test message to your phone")
     args = parser.parse_args()
 
     if args.check_companies:
         check_companies()
         return
+    if args.test_telegram:
+        ok = notify._send("<b>Job Scout is connected</b>\nYour daily shortlist will arrive here every morning at 7:00 AM.")
+        print("Telegram test message sent" if ok else "Telegram test message FAILED")
+        raise SystemExit(0 if ok else 1)
 
     settings = load_settings()
     errors: list[str] = []
