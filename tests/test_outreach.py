@@ -46,7 +46,7 @@ def test_run_end_to_end(tmp_path, monkeypatch):
     outreach.run()
     rows = db.rows()
     assert rows[0]["Status"] == "Outreach ready"
-    assert rows[0]["Recruiter / hiring manager"] == "Anita Rao"
+    assert rows[0]["Recruiter / hiring manager"] == "Named in posting: Anita Rao"
     assert rows[0]["Contact email"] == "careers@acme.ai"
     assert "linkedin.com/search/results/people" in rows[0]["Recruiter LinkedIn search"]
     assert rows[0]["Draft note"].startswith("Hi Anita,") and len(rows[0]["Draft note"]) <= 300
@@ -64,3 +64,24 @@ def test_general_highlight_when_no_match():
 def test_remote_check_job_asks_about_india_not_visa():
     msg = outreach.follow_up("", "Sr PM", "SigNoz", "long", abroad_no_salary=False, ask_india=True)
     assert "working from India" in msg and "visa" not in msg
+
+
+def test_find_people_parses_google_results(monkeypatch):
+    class R:
+        def __init__(self, data): self._d = data
+        def json(self): return self._d
+    calls = []
+    def fake_get(url, params=None, timeout=0, headers=None):
+        calls.append(params["q"])
+        if "recruiter" in params["q"]:
+            return R({"organic_results": [{"link": "https://in.linkedin.com/in/neha-k?trk=x",
+                                           "title": "Neha K - Talent Acquisition - SigNoz | LinkedIn", "snippet": "SigNoz"}]})
+        return R({"organic_results": [
+            {"link": "https://in.linkedin.com/in/pranay", "title": "Pranay Prateek - Co-founder - SigNoz | LinkedIn", "snippet": ""},
+            {"link": "https://www.linkedin.com/in/other", "title": "Someone Else - Head of Product - OtherCo | LinkedIn", "snippet": ""},
+            {"link": "https://example.com/x", "title": "Not a profile", "snippet": "SigNoz"}]})
+    monkeypatch.setattr(outreach.requests, "get", fake_get)
+    people = outreach.find_people("SigNoz", "key")
+    assert ("Hiring manager", "Pranay Prateek", "Co-founder", "https://in.linkedin.com/in/pranay") in people
+    assert ("Recruiter", "Neha K", "Talent Acquisition", "https://in.linkedin.com/in/neha-k") in people
+    assert all("OtherCo" not in p[2] for p in people) and len(calls) == 2

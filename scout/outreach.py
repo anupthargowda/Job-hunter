@@ -12,6 +12,7 @@ It also reminds you to follow up on jobs marked "Contacted" with no reply after 
 from __future__ import annotations
 
 import html
+import os
 import re
 from datetime import date, timedelta
 from urllib.parse import quote_plus
@@ -98,6 +99,54 @@ def linkedin_links(company: str, names: list[str]) -> list[tuple[str, str]]:
     return links
 
 
+_PROFILE = re.compile(r"^(?P<name>[^-–|]+?)\s*[-–]\s*(?P<title>[^|]+?)(?:\s*[-–|]\s*LinkedIn)?$")
+HIRING_TITLES = '("head of product" OR "director of product" OR "VP product" OR "vice president product" OR "product lead" OR "group product manager" OR founder OR "co-founder" OR CPO)'
+RECRUITER_TITLES = '(recruiter OR "talent acquisition" OR "talent partner" OR "people partner")'
+
+
+def searches_left(key: str) -> int:
+    """How many SerpApi searches remain this month (checking does not use one)."""
+    try:
+        resp = requests.get("https://serpapi.com/account.json", params={"api_key": key}, timeout=30)
+        return int(resp.json().get("total_searches_left", resp.json().get("plan_searches_left", 0)))
+    except (requests.RequestException, ValueError, TypeError):
+        return 0
+
+
+def find_people(company: str, key: str) -> list[tuple[str, str, str, str]]:
+    """Public LinkedIn profiles of the company's product leaders and recruiters, via Google.
+
+    Returns (role, name, title, profile link). Uses 2 searches.
+    """
+    people = []
+    for role, titles in (("Hiring manager", HIRING_TITLES), ("Recruiter", RECRUITER_TITLES)):
+        try:
+            resp = requests.get("https://serpapi.com/search.json", timeout=90, params={
+                "engine": "google", "q": f'site:linkedin.com/in "{company}" {titles}', "num": 10, "api_key": key})
+            results = resp.json().get("organic_results", [])
+        except (requests.RequestException, ValueError):
+            continue
+        found = 0
+        for r in results:
+            link, title_line = r.get("link", ""), r.get("title", "")
+            if "linkedin.com/in/" not in link:
+                continue
+            text = f"{title_line} {r.get('snippet', '')}".lower()
+            if company.lower() not in text:
+                continue  # profile does not mention this company
+            parts = [p.strip() for p in re.split(r"\s[-–|]\s", title_line.replace("| LinkedIn", "")) if p.strip()]
+            if len(parts) < 2:
+                continue
+            name, job_title = parts[0], parts[1]
+            if len(name.split()) > 4:
+                continue
+            people.append((role, name, job_title, link.split("?")[0]))
+            found += 1
+            if found == 3:
+                break
+    return people
+
+
 def connection_note(first_name: str, title: str, company: str, short: str) -> str:
     hi = f"Hi {first_name}," if first_name else "Hi,"
     note = (f"{hi} I'm a Senior PM in Bangalore and have {short}. I'm interested in the {title} role at "
@@ -139,7 +188,7 @@ def fetch_description(url: str) -> str:
     return ""
 
 
-def _send_job(row: dict, names, emails, links, note, follow) -> None:
+def _send_job(row: dict, names, emails, links, note, follow, people=()) -> None:
     e = html.escape
     parts = [f"<b>Outreach ready: {e(row['Job title'])}</b> - {e(row['Company'])}",
              f'<a href="{e(row["Job link"], quote=True)}">Job posting</a>']
@@ -147,6 +196,8 @@ def _send_job(row: dict, names, emails, links, note, follow) -> None:
         parts.append("Named in the posting: " + e(", ".join(names)))
     if emails:
         parts.append("Published email: " + e(", ".join(emails)))
+    for role, name, title, link in people:
+        parts.append(f'{e(role)}: <a href="{e(link, quote=True)}">{e(name)}</a> - {e(title)}')
     parts.append("Find people on LinkedIn: " + " · ".join(f'<a href="{e(u, quote=True)}">{e(label)}</a>' for label, u in links))
     parts.append(f"\n<b>Connection note</b> ({len(note)}/300 characters) - copy and paste:\n<code>{e(note)}</code>")
     notify._send("\n".join(parts))
@@ -164,9 +215,14 @@ def run() -> None:
             continue
         text = row.get("Job description (for agents)") or fetch_description(row["Job link"])
         names, emails = find_contacts(text)
+        people = []
+        key = os.environ.get("SERPAPI_KEY", "").strip()
+        if key and searches_left(key) > 20:   # keep a margin for the daily job searches
+            people = find_people(row["Company"], key)
         links = linkedin_links(row["Company"], names)
         short, long = pick_highlight(f"{row['Job title']} {text}")
-        first = names[0].split()[0] if names else ""
+        managers = [p for p in people if p[0] == "Hiring manager"]
+        first = names[0].split()[0] if names else (managers[0][1].split()[0] if managers else "")
         loc = row["Location"].lower()
         remote = any(w in loc for w in ("remote", "anywhere", "worldwide", "global"))
         relocation = not remote and not any(w in loc for w in ("india", "bengaluru", "bangalore"))
@@ -174,8 +230,10 @@ def run() -> None:
         note = connection_note(first, row["Job title"], row["Company"], short)
         follow = follow_up(first, row["Job title"], row["Company"], long,
                            abroad_no_salary=relocation and not row["Salary"], ask_india=ask_india)
+        contact_lines = [f"Named in posting: {n}" for n in names]
+        contact_lines += [f"{role}: {name}, {title} - {link}" for role, name, title, link in people]
         db.update_row(row["_row"], {
-            "Recruiter / hiring manager": ", ".join(names) or "Not named in posting - use the LinkedIn links",
+            "Recruiter / hiring manager": "\n".join(contact_lines) or "No one found - use the LinkedIn search links",
             "Recruiter LinkedIn search": "\n".join(f"{label}: {u}" for label, u in links),
             "Contact email": ", ".join(emails),
             "Draft note": note,
@@ -183,9 +241,10 @@ def run() -> None:
             "Outreach date": today.isoformat(),
             "Status": "Outreach ready",
         })
-        _send_job(row, names, emails, links, note, follow)
+        _send_job(row, names, emails, links, note, follow, people)
         done += 1
-        print(f"Outreach ready: {row['Job title']} | {row['Company']} | names {names} | emails {emails}")
+        print(f"Outreach ready: {row['Job title']} | {row['Company']} | named {names} | emails {emails} | "
+              f"people found {[(p[0], p[1], p[2]) for p in people]}")
 
     reminders = 0
     for row in rows:

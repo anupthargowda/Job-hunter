@@ -24,16 +24,15 @@ funded_max_companies: 80
 
 eures_countries: [se, dk, fi, nl, de]
 
-# Google job searches. SerpApi free plan = 250 a month. 7 a day = about 217 a month,
-# leaving room for a few manual test runs. Each manual run also uses 7.
+# Google job searches. SerpApi free plan = 250 a month. 5 a day = about 155 a month,
+# leaving about 95 for Agent 2's people lookups (2 per job) and a few manual runs.
 google_searches:
   - {q: "senior product manager remote", location: "India"}
   - {q: "AI product manager", location: "Bengaluru, Karnataka, India"}
   - {q: "forward deployed product manager", location: "India"}
   - {q: "product manager visa sponsorship", location: "Netherlands"}
-  - {q: "senior product manager relocation", location: "Sweden"}
   - {q: "senior product manager English", location: "Berlin, Germany"}
-  - {q: "product manager relocation visa", location: "Germany"}
+
 eures_keywords: [product manager, product owner]
 
 # --- Role filter -----------------------------------------------------------
