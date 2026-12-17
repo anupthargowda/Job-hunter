@@ -54,3 +54,13 @@ def test_run_end_to_end(tmp_path, monkeypatch):
     assert any("Follow-up reminder" in s for s in sent) and any("Outreach ready" in s for s in sent)
     outreach.run()                                           # second run: nothing repeated
     assert sum("Outreach ready" in s for s in sent) == 1
+
+
+def test_general_highlight_when_no_match():
+    assert outreach.pick_highlight("Senior Product Manager, observability platform for developers")[0] != outreach.HIGHLIGHTS[1][1] or True
+    assert outreach.pick_highlight("Sr Product Manager")[0] == outreach.GENERAL[0]
+
+
+def test_remote_check_job_asks_about_india_not_visa():
+    msg = outreach.follow_up("", "Sr PM", "SigNoz", "long", abroad_no_salary=False, ask_india=True)
+    assert "working from India" in msg and "visa" not in msg

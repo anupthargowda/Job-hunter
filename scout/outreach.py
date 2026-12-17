@@ -59,9 +59,15 @@ _NAME_CUE = re.compile(
     r"[\s:,\-–]*(?:is\s+|will be\s+)?([A-Z][a-zà-ÿ]+(?:[\s-][A-Z][a-zà-ÿ]+){1,2})")
 
 
+GENERAL = ("shipped AI and growth products used by teams worldwide",
+           "At Nielsen Sports I built AI products that cut analyst effort by 85% and added US$350K in revenue, "
+           "and at Halodoc I grew service conversion from 16% to 44%.")
+
+
 def pick_highlight(text: str) -> tuple[str, str]:
+    """Pick the resume result closest to the job; a general one when nothing matches well."""
     t = text.lower()
-    best, best_hits = HIGHLIGHTS[1], 0
+    best, best_hits = (None, GENERAL[0], GENERAL[1]), 1
     for keys, short, long in HIGHLIGHTS:
         hits = sum(1 for k in keys if re.search(r"(?<![a-z])" + re.escape(k) + r"(?![a-z])", t))
         if hits > best_hits:
@@ -101,7 +107,8 @@ def connection_note(first_name: str, title: str, company: str, short: str) -> st
     return note[:300]
 
 
-def follow_up(first_name: str, title: str, company: str, long: str, abroad_no_salary: bool) -> str:
+def follow_up(first_name: str, title: str, company: str, long: str, abroad_no_salary: bool,
+              ask_india: bool = False) -> str:
     hi = f"Hi {first_name}," if first_name else "Hi,"
     lines = [
         f"{hi} thanks for connecting!",
@@ -109,6 +116,8 @@ def follow_up(first_name: str, title: str, company: str, long: str, abroad_no_sa
         "I start with the user's real problem and choose the simplest solution that works, AI or not, "
         "and I design where people stay in the loop and how quality is measured.",
     ]
+    if ask_india:
+        lines.append("I'm based in Bangalore. Could you confirm whether the role is open to candidates working from India?")
     if abroad_no_salary:
         lines.append("Could you share the salary range for this role and whether relocation and visa support are offered?")
     lines.append("I'd love a short chat if you think there's a fit. Happy to share my resume.")
@@ -158,9 +167,13 @@ def run() -> None:
         links = linkedin_links(row["Company"], names)
         short, long = pick_highlight(f"{row['Job title']} {text}")
         first = names[0].split()[0] if names else ""
-        abroad = not any(w in row["Location"].lower() for w in ("india", "bengaluru", "bangalore"))
+        loc = row["Location"].lower()
+        remote = any(w in loc for w in ("remote", "anywhere", "worldwide", "global"))
+        relocation = not remote and not any(w in loc for w in ("india", "bengaluru", "bangalore"))
+        ask_india = remote and row["Eligibility"] in ("Check", "Unclear")
         note = connection_note(first, row["Job title"], row["Company"], short)
-        follow = follow_up(first, row["Job title"], row["Company"], long, abroad and not row["Salary"])
+        follow = follow_up(first, row["Job title"], row["Company"], long,
+                           abroad_no_salary=relocation and not row["Salary"], ask_india=ask_india)
         db.update_row(row["_row"], {
             "Recruiter / hiring manager": ", ".join(names) or "Not named in posting - use the LinkedIn links",
             "Recruiter LinkedIn search": "\n".join(f"{label}: {u}" for label, u in links),
