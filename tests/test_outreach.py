@@ -1,0 +1,56 @@
+"""Agent 2 tests with a local CSV sheet."""
+from scout import outreach, store
+from scout.models import Job
+
+DYNAPAC_STYLE = ("Product role. Recruiting Manager Marten Buse, Head of Product Management "
+                 "marten.buse@dynapac.com, +46 000. Privacy: privacy@dynapac.com")
+
+
+def test_find_contacts():
+    names, emails = outreach.find_contacts(DYNAPAC_STYLE)
+    assert names == ["Marten Buse"]
+    assert emails == ["marten.buse@dynapac.com"]           # privacy@ skipped
+    assert outreach.find_contacts("Questions? Reach out to Priya Sharma on our talent team.")[0] == ["Priya Sharma"]
+    assert outreach.find_contacts("Join our team and grow with us.") == ([], [])
+
+
+def test_highlight_matches_the_job():
+    assert "pilot to daily use" in outreach.pick_highlight("Forward Deployed Product Manager, enterprise customers")[0]
+    assert "16% to 44%" in outreach.pick_highlight("Growth PM, consumer personalization")[0]
+    assert "Speech AI" in outreach.pick_highlight("Product Manager, Voice AI")[0]
+
+
+def test_note_fits_linkedin_limit():
+    note = outreach.connection_note("Marten", "Principal Product Manager - Conversation AI and Voice Agents Platform",
+                                    "HighLevel", outreach.HIGHLIGHTS[1][1])
+    assert len(note) <= 300 and note.startswith("Hi Marten,") and "HighLevel" in note
+
+
+def test_follow_up_asks_salary_only_abroad():
+    abroad = outreach.follow_up("", "Senior PM", "Adyen", "long", abroad_no_salary=True)
+    home = outreach.follow_up("", "Senior PM", "Toast", "long", abroad_no_salary=False)
+    assert "salary range" in abroad and "salary range" not in home
+
+
+def test_run_end_to_end(tmp_path, monkeypatch):
+    db = store.CsvStore(str(tmp_path / "jobs.csv"))
+    a = Job(title="Senior Product Manager, Voice AI", company="AcmeAI", source="T", url="https://e.com/1",
+            location="Remote - India", description="LLM voice agents. Recruiter: Anita Rao, careers@acme.ai")
+    b = Job(title="Product Owner", company="Other", source="T", url="https://e.com/2", location="Berlin")
+    db.append([a, b])
+    db.update_row(2, {"Status": "Interested"})
+    db.update_row(3, {"Status": "Contacted", "Outreach date": "2026-01-01"})
+    sent = []
+    monkeypatch.setattr(store, "open_store", lambda: db)
+    monkeypatch.setattr(outreach.notify, "_send", lambda text: sent.append(text) or True)
+    outreach.run()
+    rows = db.rows()
+    assert rows[0]["Status"] == "Outreach ready"
+    assert rows[0]["Recruiter / hiring manager"] == "Anita Rao"
+    assert rows[0]["Contact email"] == "careers@acme.ai"
+    assert "linkedin.com/search/results/people" in rows[0]["Recruiter LinkedIn search"]
+    assert rows[0]["Draft note"].startswith("Hi Anita,") and len(rows[0]["Draft note"]) <= 300
+    assert "reminded" in rows[1]["Outreach date"]          # old 'Contacted' row got a reminder
+    assert any("Follow-up reminder" in s for s in sent) and any("Outreach ready" in s for s in sent)
+    outreach.run()                                           # second run: nothing repeated
+    assert sum("Outreach ready" in s for s in sent) == 1

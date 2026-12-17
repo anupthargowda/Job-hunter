@@ -8,7 +8,7 @@ on:
       mode:
         description: "What to run"
         type: choice
-        options: [daily-run, check-companies, rebuild-sheet, test-telegram]
+        options: [daily-run, outreach, check-companies, rebuild-sheet, test-telegram]
         default: daily-run
 
 jobs:
@@ -32,12 +32,15 @@ jobs:
         run: |
           if [ "${{ github.event.inputs.mode }}" = "check-companies" ]; then
             python -m scout.main --check-companies
+          elif [ "${{ github.event.inputs.mode }}" = "outreach" ]; then
+            python -m scout.outreach
           elif [ "${{ github.event.inputs.mode }}" = "test-telegram" ]; then
             python -m scout.main --test-telegram
           elif [ "${{ github.event.inputs.mode }}" = "rebuild-sheet" ]; then
             python -m scout.main --rebuild
           else
             python -m scout.main
+            python -m scout.outreach
           fi
       - name: Save results as a downloadable file
         if: always()

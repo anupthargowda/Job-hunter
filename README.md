@@ -75,6 +75,19 @@ From now on it runs every morning at 7:00 AM IST. To run it right away: **Action
 
 ---
 
+## Agent 2: outreach
+
+In your sheet, set a job's **Status** to **Interested** (dropdown). On the next run (daily at 7 AM, or
+**Actions → Run workflow → outreach** any time), Agent 2:
+
+- finds the recruiter or hiring manager named in the posting and any email the company published,
+- adds LinkedIn search links for the company's recruiters and product leaders,
+- writes a connection note (under 300 characters) and a follow-up message,
+- sets Status to **Outreach ready** and sends both drafts to your phone.
+
+You send the note yourself on LinkedIn (automated LinkedIn messages get accounts banned), then set Status
+to **Contacted**. If there's no change after about 5 working days, you get a follow-up reminder.
+
 ## Changing what it looks for
 
 Edit `config/settings.yaml` on GitHub:

@@ -15,7 +15,12 @@ COLUMNS = [
     "Company website", "Company size", "Salary", "Fit reason", "Gaps", "Key requirements",
     # Filled later by Agent 2 and by you:
     "Recruiter / hiring manager", "Recruiter LinkedIn search", "Contact email", "Draft note", "My notes",
+    # Added for Agent 2 (kept at the end so older rows stay lined up):
+    "Follow-up message", "Outreach date", "Job description (for agents)",
 ]
+
+STATUSES = ["New", "Shortlisted", "Check eligibility", "Interested", "Outreach ready", "Contacted",
+            "Applied", "Interview", "Offer", "Rejected", "Not interested", "Closed"]
 
 
 def to_row(job: Job) -> list[str]:
@@ -26,6 +31,7 @@ def to_row(job: Job) -> list[str]:
         job.source, job.url, job.apply_url, job.company_website, job.company_size, job.salary,
         job.fit_reason, job.gaps, " | ".join(job.key_requirements),
         "", "", "", "", "",
+        "", "", job.description[:4000],
     ]
 
 
@@ -43,16 +49,44 @@ class SheetStore:
             self.ws = book.worksheet(tab)
         except gspread.WorksheetNotFound:
             self.ws = book.add_worksheet(title=tab, rows=2000, cols=len(COLUMNS))
+        if self.ws.col_count < len(COLUMNS):
+            self.ws.add_cols(len(COLUMNS) - self.ws.col_count)
         if self.ws.row_values(1) != COLUMNS:
             self.ws.update(range_name="A1", values=[COLUMNS])
             self.ws.freeze(rows=1)
+            self._status_dropdown(book)
+
+    def _status_dropdown(self, book) -> None:
+        """Make the Status column a one-click dropdown."""
+        book.batch_update({"requests": [{"setDataValidation": {
+            "range": {"sheetId": self.ws.id, "startRowIndex": 1, "endRowIndex": 5000,
+                      "startColumnIndex": 1, "endColumnIndex": 2},
+            "rule": {"condition": {"type": "ONE_OF_LIST", "values": [{"userEnteredValue": s} for s in STATUSES]},
+                     "showCustomUi": True, "strict": False}}}]})
+
+    def rows(self) -> list[dict]:
+        """Every job row as a dict, with its sheet row number under '_row'."""
+        values = self.ws.get_all_values()
+        out = []
+        for i, row in enumerate(values[1:], start=2):
+            row = row + [""] * (len(COLUMNS) - len(row))
+            d = dict(zip(COLUMNS, row))
+            d["_row"] = i
+            out.append(d)
+        return out
+
+    def update_row(self, row_number: int, changes: dict) -> None:
+        from gspread.utils import rowcol_to_a1
+        data = [{"range": rowcol_to_a1(row_number, COLUMNS.index(col) + 1), "values": [[val]]}
+                for col, val in changes.items()]
+        self.ws.batch_update(data, value_input_option="USER_ENTERED")
 
     def seen_ids(self) -> set[str]:
         return set(self.ws.col_values(1)[1:])
 
     def clear(self) -> None:
         """Remove every job row, keep the header."""
-        self.ws.batch_clear(["A2:X"])
+        self.ws.batch_clear(["A2:AA"])
 
     def append(self, jobs: list[Job]) -> None:
         """Insert new jobs at the top (under the header), newest first, so the latest is always on top."""
@@ -81,6 +115,25 @@ class CsvStore:
     def append(self, jobs: list[Job]) -> None:
         with self.path.open("a", newline="") as f:
             csv.writer(f).writerows(to_row(j) for j in jobs)
+
+    def rows(self) -> list[dict]:
+        with self.path.open(newline="") as f:
+            out = []
+            for i, row in enumerate(csv.DictReader(f), start=2):
+                row = {c: row.get(c) or "" for c in COLUMNS}
+                row["_row"] = i
+                out.append(row)
+            return out
+
+    def update_row(self, row_number: int, changes: dict) -> None:
+        with self.path.open(newline="") as f:
+            data = list(csv.reader(f))
+        target = data[row_number - 1]
+        target += [""] * (len(COLUMNS) - len(target))
+        for col, val in changes.items():
+            target[COLUMNS.index(col)] = val
+        with self.path.open("w", newline="") as f:
+            csv.writer(f).writerows(data)
 
 
 def open_store():

@@ -1,0 +1,197 @@
+"""Agent 2 - Outreach. Run: python -m scout.outreach
+
+For every job you mark "Interested" in the sheet:
+  1. Finds the recruiter / hiring manager named in the posting and any contact email the company published.
+  2. Builds LinkedIn search links for the company's recruiters and product leaders (you open them; nothing is scraped).
+  3. Writes a LinkedIn connection note (under 300 characters) and a follow-up message from real resume results.
+  4. Saves it all to the sheet, sets Status to "Outreach ready" and sends it to your phone.
+
+It never sends anything on LinkedIn or by email. You review and send.
+It also reminds you to follow up on jobs marked "Contacted" with no reply after 5 working days.
+"""
+from __future__ import annotations
+
+import html
+import re
+from datetime import date, timedelta
+from urllib.parse import quote_plus
+
+import requests
+
+from . import notify, store
+from .models import clean_text
+from .sources.base import USER_AGENT
+
+TRIGGER = {"interested", "approved"}
+MAX_PER_DAY = 10
+ME = "Anuptha"
+
+# Real results from the resume, picked by what the job is about. (keywords, short line for the note, longer line)
+HIGHLIGHTS = [
+    (["forward deployed", "customer", "deploy", "implementation", "enterprise", "solutions"],
+     "taken AI from pilot to daily use with enterprise teams",
+     "At Nielsen Sports I worked hands-on with global analyst teams to roll out AI workflows, "
+     "taking a 20-analyst process down to 3 auditors."),
+    (["speech", "voice", "audio", "conversation", "llm", "generative", "agent", "agentic", "ai"],
+     "built LLM-powered Speech AI used daily by global teams",
+     "At Nielsen Sports I led an LLM-powered Speech AI platform that cut broadcast analysis from "
+     "60+ minutes to under 5, with 97% detection accuracy, and added US$350K in revenue."),
+    (["computer vision", "vision", "image", "video", "detection"],
+     "shipped computer vision that cut manual work by 70%",
+     "At Nielsen Sports I launched a computer vision pipeline across 2,500 URLs a day that reduced "
+     "manual operations from 68 analysts to 20."),
+    (["growth", "personalization", "personalisation", "conversion", "engagement", "consumer", "health"],
+     "grown conversion from 16% to 44% with personalization",
+     "At Halodoc I led AI-driven personalization that lifted homepage-to-service conversion from 16% to 44%, "
+     "and built an in-app nudges platform with a 65% click-through rate."),
+    (["platform", "0 to 1", "zero to one", "rebuild", "modernization", "workflow", "automation"],
+     "rebuilt a 20-year-old platform with agentic workflows",
+     "At Nielsen Sports I'm leading the rebuild of a 20-year-old media valuation platform with agentic "
+     "workflows, aiming for 95% end-to-end automation."),
+]
+
+_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+_SKIP_EMAIL = ("noreply", "no-reply", "donotreply", "privacy", "gdpr", "legal", "accessibility",
+               "accommodation", "example.com", "sentry", "support@", "info@", "press@", "security@")
+_NAME_CUE = re.compile(
+    r"(?i:recruit(?:er|ing manager|ment partner|ing partner)|talent (?:acquisition|partner)|hiring manager|"
+    r"head of product|contact person|your contact|reach out to|questions\?? (?:contact|reach out to))"
+    r"[\s:,\-–]*(?:is\s+|will be\s+)?([A-Z][a-zà-ÿ]+(?:[\s-][A-Z][a-zà-ÿ]+){1,2})")
+
+
+def pick_highlight(text: str) -> tuple[str, str]:
+    t = text.lower()
+    best, best_hits = HIGHLIGHTS[1], 0
+    for keys, short, long in HIGHLIGHTS:
+        hits = sum(1 for k in keys if re.search(r"(?<![a-z])" + re.escape(k) + r"(?![a-z])", t))
+        if hits > best_hits:
+            best, best_hits = (keys, short, long), hits
+    return best[1], best[2]
+
+
+def find_contacts(text: str) -> tuple[list[str], list[str]]:
+    """Names and emails the posting itself publishes."""
+    names = []
+    for m in _NAME_CUE.finditer(text):
+        name = m.group(1).strip()
+        if name not in names and not name.lower().startswith(("the ", "our ", "we ")):
+            names.append(name)
+    emails = []
+    for e in _EMAIL.findall(text):
+        e = e.strip(".").lower()
+        if not any(s in e for s in _SKIP_EMAIL) and e not in emails:
+            emails.append(e)
+    return names[:3], emails[:3]
+
+
+def linkedin_links(company: str, names: list[str]) -> list[tuple[str, str]]:
+    base = "https://www.linkedin.com/search/results/people/?keywords="
+    links = [(f"{n} ({company})", base + quote_plus(f"{n} {company}")) for n in names]
+    links.append(("Recruiters", base + quote_plus(f"{company} recruiter OR \"talent acquisition\"")))
+    links.append(("Product leaders", base + quote_plus(f"{company} \"head of product\" OR \"director of product\"")))
+    return links
+
+
+def connection_note(first_name: str, title: str, company: str, short: str) -> str:
+    hi = f"Hi {first_name}," if first_name else "Hi,"
+    note = (f"{hi} I'm a Senior PM in Bangalore and have {short}. I'm interested in the {title} role at "
+            f"{company} and would love to connect. - {ME}")
+    if len(note) > 300:
+        note = f"{hi} Senior PM here; I've {short}. Keen on the {title[:60]} role at {company}. Would love to connect. - {ME}"
+    return note[:300]
+
+
+def follow_up(first_name: str, title: str, company: str, long: str, abroad_no_salary: bool) -> str:
+    hi = f"Hi {first_name}," if first_name else "Hi,"
+    lines = [
+        f"{hi} thanks for connecting!",
+        f"I'm applying for the {title} role at {company}. {long}",
+        "I start with the user's real problem and choose the simplest solution that works, AI or not, "
+        "and I design where people stay in the loop and how quality is measured.",
+    ]
+    if abroad_no_salary:
+        lines.append("Could you share the salary range for this role and whether relocation and visa support are offered?")
+    lines.append("I'd love a short chat if you think there's a fit. Happy to share my resume.")
+    lines.append(f"Thanks, {ME}")
+    return "\n\n".join(lines)
+
+
+def fetch_description(url: str) -> str:
+    """For older rows that don't have the description saved: read the posting page's text."""
+    if not url:
+        return ""
+    try:
+        resp = requests.get(url, timeout=30, headers={"User-Agent": USER_AGENT})
+        if resp.ok:
+            body = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", resp.text)
+            return clean_text(body)[:8000]
+    except requests.RequestException:
+        pass
+    return ""
+
+
+def _send_job(row: dict, names, emails, links, note, follow) -> None:
+    e = html.escape
+    parts = [f"<b>Outreach ready: {e(row['Job title'])}</b> - {e(row['Company'])}",
+             f'<a href="{e(row["Job link"], quote=True)}">Job posting</a>']
+    if names:
+        parts.append("Named in the posting: " + e(", ".join(names)))
+    if emails:
+        parts.append("Published email: " + e(", ".join(emails)))
+    parts.append("Find people on LinkedIn: " + " · ".join(f'<a href="{e(u, quote=True)}">{e(label)}</a>' for label, u in links))
+    parts.append(f"\n<b>Connection note</b> ({len(note)}/300 characters) - copy and paste:\n<code>{e(note)}</code>")
+    notify._send("\n".join(parts))
+    notify._send(f"<b>Follow-up after they accept</b> ({e(row['Company'])}):\n<code>{e(follow)}</code>")
+
+
+def run() -> None:
+    db = store.open_store()
+    rows = db.rows()
+    today = date.today()
+    done = 0
+
+    for row in rows:
+        if row["Status"].strip().lower() not in TRIGGER or done >= MAX_PER_DAY:
+            continue
+        text = row.get("Job description (for agents)") or fetch_description(row["Job link"])
+        names, emails = find_contacts(text)
+        links = linkedin_links(row["Company"], names)
+        short, long = pick_highlight(f"{row['Job title']} {text}")
+        first = names[0].split()[0] if names else ""
+        abroad = not any(w in row["Location"].lower() for w in ("india", "bengaluru", "bangalore"))
+        note = connection_note(first, row["Job title"], row["Company"], short)
+        follow = follow_up(first, row["Job title"], row["Company"], long, abroad and not row["Salary"])
+        db.update_row(row["_row"], {
+            "Recruiter / hiring manager": ", ".join(names) or "Not named in posting - use the LinkedIn links",
+            "Recruiter LinkedIn search": "\n".join(f"{label}: {u}" for label, u in links),
+            "Contact email": ", ".join(emails),
+            "Draft note": note,
+            "Follow-up message": follow,
+            "Outreach date": today.isoformat(),
+            "Status": "Outreach ready",
+        })
+        _send_job(row, names, emails, links, note, follow)
+        done += 1
+        print(f"Outreach ready: {row['Job title']} | {row['Company']} | names {names} | emails {emails}")
+
+    reminders = 0
+    for row in rows:
+        when = row.get("Outreach date", "")
+        if row["Status"].strip().lower() != "contacted" or not when[:10] or "reminded" in when:
+            continue
+        try:
+            sent = date.fromisoformat(when[:10])
+        except ValueError:
+            continue
+        if today - sent >= timedelta(days=7):  # about 5 working days
+            notify._send(f"<b>Follow-up reminder</b>: no update on {html.escape(row['Job title'])} at "
+                         f"{html.escape(row['Company'])} since {sent:%d %b}. Send the follow-up message from your sheet, "
+                         f"or change the Status if you heard back.")
+            db.update_row(row["_row"], {"Outreach date": f"{when} · reminded {today.isoformat()}"})
+            reminders += 1
+
+    print(f"Agent 2: {done} job(s) prepared for outreach, {reminders} follow-up reminder(s)")
+
+
+if __name__ == "__main__":
+    run()
