@@ -1,5 +1,16 @@
 /**
+ * @OnlyCurrentDoc
+ * Limits this script to THIS spreadsheet only (not your other Google Sheets).
+ */
+
+/**
  * Job Scout - approvals (runs inside your Google Sheet).
+ *
+ * Permissions it asks for, and why:
+ *   - This spreadsheet only: read and update the Outreach tab.
+ *   - Send email as you: only the emails you approve. It cannot read, search or delete your email.
+ *   - Connect to an external service: Telegram and Gemini.
+ *   - Run when you are not present: checks Telegram every minute.
  *
  * Every minute it checks Telegram for your taps and replies:
  *   ✅ Approve -> sends the email from your Gmail (if there is an email address) and gives you the
@@ -52,8 +63,8 @@ function setup() {
     if (t.getHandlerFunction() === 'poll') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('poll').timeBased().everyMinutes(1).create();
-  // Touch Gmail once so Google asks for permission during setup, not later.
-  GmailApp.getAliases();
+  // Ask for the "send email" permission now, during setup, not later. (Sending only; no reading.)
+  MailApp.getRemainingDailyQuota();
   telegram_('sendMessage', {chat_id: chatId_(), parse_mode: 'HTML',
     text: '<b>Approvals are connected.</b>\nTap ✅ ✏️ ❌ under any draft and I will act within about a minute.'});
 }
@@ -123,7 +134,7 @@ function onButton_(cq) {
     removeButtons_(msgId);
     var done = [];
     if (item.Email) {
-      GmailApp.sendEmail(item.Email, item['Email subject'], item['Email body']);
+      MailApp.sendEmail(item.Email, item['Email subject'], item['Email body']);
       done.push('Email sent to ' + esc_(item.Email) + ' ✅');
     }
     var status = item.Email ? 'Email sent' : 'Approved - send on LinkedIn';
