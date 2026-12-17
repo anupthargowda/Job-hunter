@@ -19,7 +19,9 @@ from urllib.parse import quote_plus
 
 import requests
 
-from . import notify, store
+import uuid
+
+from . import ai, notify, store
 from .models import clean_text
 from .sources.base import USER_AGENT
 
@@ -188,63 +190,146 @@ def fetch_description(url: str) -> str:
     return ""
 
 
-def _send_job(row: dict, names, emails, links, note, follow, people=()) -> None:
+def eligibility_question(location: str, eligibility: str, salary: str) -> str:
+    loc = location.lower()
+    remote = any(w in loc for w in ("remote", "anywhere", "worldwide", "global"))
+    in_india = any(w in loc for w in ("india", "bengaluru", "bangalore"))
+    if remote and eligibility in ("Check", "Unclear"):
+        return "politely ask whether the role is open to candidates working from India."
+    if not remote and not in_india:
+        extra = "the salary range and " if not salary else ""
+        return f"politely ask about {extra}whether relocation and visa support are offered."
+    return "do not ask about eligibility or visas."
+
+
+def template_drafts(person: dict, job: dict) -> dict:
+    """Plain drafts used when Gemini is not available."""
+    first = (person.get("name") or "").split()[0] if person.get("name") else ""
+    short, long = pick_highlight(f"{job['title']} {job['description']}")
+    ask_india = "India" in job["eligibility_question"]
+    ask_visa = "visa" in job["eligibility_question"]
+    follow = follow_up(first, job["title"], job["company"], long, abroad_no_salary=ask_visa, ask_india=ask_india)
+    hi = f"Hi {first}," if first else "Hi,"
+    body = (f"{hi}\n\nI'm a Senior Product Manager in Bangalore and I'm applying for the {job['title']} role at "
+            f"{job['company']}. {long}\n\nI'd value a short conversation about the team and the role, and I'm happy "
+            f"to share my resume.\n\nThanks,\nAnuptha")
+    return {"linkedin_note": connection_note(first, job["title"], job["company"], short),
+            "email_subject": f"{job['title']} at {job['company']} - Anuptha (Senior PM, AI products)",
+            "email_body": body, "follow_up": follow}
+
+
+def fit_note(note: str) -> str:
+    """LinkedIn allows 300 characters in a connection note."""
+    note = (note or "").strip()
+    if len(note) <= 300:
+        return note
+    cut = note[:295].rsplit(". ", 1)[0]
+    return (cut + ". - Anuptha")[:300]
+
+
+def make_drafts(person: dict, job: dict) -> tuple[dict, str]:
+    drafts = ai.generate_json(ai.draft_prompt(person, job))
+    source = "Gemini"
+    if not drafts or not all(drafts.get(k) for k in ("linkedin_note", "email_subject", "email_body", "follow_up")):
+        drafts, source = template_drafts(person, job), "template"
+    drafts["linkedin_note"] = fit_note(drafts["linkedin_note"])
+    return drafts, source
+
+
+def draft_message(item: dict) -> str:
     e = html.escape
-    parts = [f"<b>Outreach ready: {e(row['Job title'])}</b> - {e(row['Company'])}",
-             f'<a href="{e(row["Job link"], quote=True)}">Job posting</a>']
-    if names:
-        parts.append("Named in the posting: " + e(", ".join(names)))
-    if emails:
-        parts.append("Published email: " + e(", ".join(emails)))
-    for role, name, title, link in people:
-        parts.append(f'{e(role)}: <a href="{e(link, quote=True)}">{e(name)}</a> - {e(title)}')
-    parts.append("Find people on LinkedIn: " + " · ".join(f'<a href="{e(u, quote=True)}">{e(label)}</a>' for label, u in links))
-    parts.append(f"\n<b>Connection note</b> ({len(note)}/300 characters) - copy and paste:\n<code>{e(note)}</code>")
-    notify._send("\n".join(parts))
-    notify._send(f"<b>Follow-up after they accept</b> ({e(row['Company'])}):\n<code>{e(follow)}</code>")
+    who = item["Person"] or "No one found yet"
+    lines = [f"<b>{e(item['Company'])} · {e(item['Job title'])}</b>",
+             f"To: <b>{e(who)}</b>" + (f" - {e(item['Person title'])}" if item["Person title"] else "")
+             + f" ({e(item['Role'])})"]
+    if item["LinkedIn"]:
+        lines.append(f'<a href="{e(item["LinkedIn"], quote=True)}">LinkedIn profile</a>'
+                     if "/in/" in item["LinkedIn"] else f'<a href="{e(item["LinkedIn"], quote=True)}">Find people on LinkedIn</a>')
+    if item["Email"]:
+        lines.append(f"Email: {e(item['Email'])}")
+    lines.append(f"\n<b>LinkedIn note</b> ({len(item['LinkedIn note'])}/300):\n<code>{e(item['LinkedIn note'])}</code>")
+    if item["Email"]:
+        lines.append(f"\n<b>Email</b> - {e(item['Email subject'])}\n{e(item['Email body'])}")
+    lines.append(f"\nVersion {item['Version']}. Tap ✏️ Change and reply with what to change.")
+    return "\n".join(lines)
 
 
-def run() -> None:
+def people_for_job(row: dict, text: str) -> list[dict]:
+    names, emails = find_contacts(text)
+    people = [{"name": n, "role": "Contact named in the posting", "title": "", "linkedin": "",
+               "email": emails[0] if emails and n.split()[0].lower() in emails[0] else ""} for n in names]
+    key = os.environ.get("SERPAPI_KEY", "").strip()
+    if key and searches_left(key) > 20:   # keep a margin for the daily job searches
+        for role, name, title, link in find_people(row["Company"], key):
+            if all(name.lower() != p["name"].lower() for p in people):
+                people.append({"name": name, "role": role, "title": title, "linkedin": link, "email": ""})
+    # keep the 3 most useful: someone named in the posting, then a hiring manager, then a recruiter
+    order = {"Contact named in the posting": 0, "Hiring manager": 1, "Recruiter": 2}
+    people.sort(key=lambda p: order.get(p["role"], 3))
+    chosen, roles = [], set()
+    for p in people:
+        if len(chosen) == 3:
+            break
+        if p["role"] in roles and len(people) > 3:
+            continue
+        chosen.append(p)
+        roles.add(p["role"])
+    for p in people:
+        if len(chosen) < 3 and p not in chosen:
+            chosen.append(p)
+    general = [e for e in emails if all(e != p["email"] for p in chosen)]
+    if general and chosen and not any(p["email"] for p in chosen):
+        chosen[0]["email"] = general[0]
+    search = linkedin_links(row["Company"], [])
+    for p in chosen:
+        if not p["linkedin"]:
+            p["linkedin"] = linkedin_links(row["Company"], [p["name"]])[0][1] if p["name"] else search[0][1]
+    if not chosen:
+        chosen = [{"name": "", "role": "Recruiter (search)", "title": "", "linkedin": search[0][1],
+                   "email": emails[0] if emails else ""}]
+    return chosen
+
+
+def run(max_people: int = MAX_PER_DAY) -> None:
     db = store.open_store()
+    tab = store.open_outreach_tab(db)
     rows = db.rows()
-    today = date.today()
-    done = 0
+    today = date.today().isoformat()
+    made = 0
 
     for row in rows:
-        if row["Status"].strip().lower() not in TRIGGER or done >= MAX_PER_DAY:
+        if row["Status"].strip().lower() not in TRIGGER or made >= max_people:
             continue
         text = row.get("Job description (for agents)") or fetch_description(row["Job link"])
-        names, emails = find_contacts(text)
-        people = []
-        key = os.environ.get("SERPAPI_KEY", "").strip()
-        if key and searches_left(key) > 20:   # keep a margin for the daily job searches
-            people = find_people(row["Company"], key)
-        links = linkedin_links(row["Company"], names)
-        short, long = pick_highlight(f"{row['Job title']} {text}")
-        managers = [p for p in people if p[0] == "Hiring manager"]
-        first = names[0].split()[0] if names else (managers[0][1].split()[0] if managers else "")
-        loc = row["Location"].lower()
-        remote = any(w in loc for w in ("remote", "anywhere", "worldwide", "global"))
-        relocation = not remote and not any(w in loc for w in ("india", "bengaluru", "bangalore"))
-        ask_india = remote and row["Eligibility"] in ("Check", "Unclear")
-        note = connection_note(first, row["Job title"], row["Company"], short)
-        follow = follow_up(first, row["Job title"], row["Company"], long,
-                           abroad_no_salary=relocation and not row["Salary"], ask_india=ask_india)
-        contact_lines = [f"Named in posting: {n}" for n in names]
-        contact_lines += [f"{role}: {name}, {title} - {link}" for role, name, title, link in people]
+        job = {"title": row["Job title"], "company": row["Company"], "location": row["Location"],
+               "description": text,
+               "eligibility_question": eligibility_question(row["Location"], row["Eligibility"], row["Salary"])}
+        people = people_for_job(row, text)
+        new_items = []
+        for person in people[: max_people - made]:
+            drafts, source = make_drafts(person, job)
+            item = {
+                "ID": uuid.uuid4().hex[:8], "Status": "Awaiting approval", "Company": row["Company"],
+                "Job title": row["Job title"], "Person": person["name"], "Role": person["role"],
+                "Person title": person["title"], "LinkedIn": person["linkedin"], "Email": person["email"],
+                "LinkedIn note": drafts["linkedin_note"], "Email subject": drafts["email_subject"],
+                "Email body": drafts["email_body"], "Follow-up message": drafts["follow_up"],
+                "Version": "1", "My feedback": "", "Created": today, "Updated": today, "Sent": "",
+                "Job ID": row["Job ID"], "Job link": row["Job link"],
+            }
+            item["Telegram message"] = notify.send_with_buttons(draft_message(item), item["ID"])
+            new_items.append(item)
+            made += 1
+            print(f"Draft ({source}) for {item['Person'] or 'search'} ({item['Role']}) at {row['Company']}")
+        tab.append(new_items)
         db.update_row(row["_row"], {
-            "Recruiter / hiring manager": "\n".join(contact_lines) or "No one found - use the LinkedIn search links",
-            "Recruiter LinkedIn search": "\n".join(f"{label}: {u}" for label, u in links),
-            "Contact email": ", ".join(emails),
-            "Draft note": note,
-            "Follow-up message": follow,
-            "Outreach date": today.isoformat(),
-            "Status": "Outreach ready",
+            "Status": "Outreach ready", "Outreach date": today,
+            "Recruiter / hiring manager": "\n".join(f"{p['role']}: {p['name'] or '-'} {p['title']}".strip()
+                                                    for p in people),
+            "Recruiter LinkedIn search": "\n".join(f"{l}: {u}" for l, u in linkedin_links(row["Company"], [])),
+            "Contact email": ", ".join(p["email"] for p in people if p["email"]),
+            "Draft note": "See the Outreach tab (one row per person)",
         })
-        _send_job(row, names, emails, links, note, follow, people)
-        done += 1
-        print(f"Outreach ready: {row['Job title']} | {row['Company']} | named {names} | emails {emails} | "
-              f"people found {[(p[0], p[1], p[2]) for p in people]}")
 
     reminders = 0
     for row in rows:
@@ -255,14 +340,14 @@ def run() -> None:
             sent = date.fromisoformat(when[:10])
         except ValueError:
             continue
-        if today - sent >= timedelta(days=7):  # about 5 working days
+        if date.today() - sent >= timedelta(days=7):  # about 5 working days
             notify._send(f"<b>Follow-up reminder</b>: no update on {html.escape(row['Job title'])} at "
-                         f"{html.escape(row['Company'])} since {sent:%d %b}. Send the follow-up message from your sheet, "
-                         f"or change the Status if you heard back.")
-            db.update_row(row["_row"], {"Outreach date": f"{when} · reminded {today.isoformat()}"})
+                         f"{html.escape(row['Company'])} since {sent:%d %b}. The follow-up messages are in the "
+                         f"Outreach tab, or change the Status if you heard back.")
+            db.update_row(row["_row"], {"Outreach date": f"{when} · reminded {date.today().isoformat()}"})
             reminders += 1
 
-    print(f"Agent 2: {done} job(s) prepared for outreach, {reminders} follow-up reminder(s)")
+    print(f"Agent 2: {made} personalised draft(s) sent for approval, {reminders} follow-up reminder(s)")
 
 
 if __name__ == "__main__":

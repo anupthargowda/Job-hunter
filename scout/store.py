@@ -45,6 +45,7 @@ class SheetStore:
         creds = Credentials.from_service_account_info(
             json.loads(creds_json), scopes=["https://www.googleapis.com/auth/spreadsheets"])
         book = gspread.authorize(creds).open_by_key(sheet_id)
+        self.book = book
         try:
             self.ws = book.worksheet(tab)
         except gspread.WorksheetNotFound:
@@ -142,3 +143,88 @@ def open_store():
     if sheet_id and creds:
         return SheetStore(sheet_id, creds)
     return CsvStore()
+
+
+# --- Outreach tab: one row per person to contact ------------------------------
+
+OUTREACH_COLUMNS = [
+    "ID", "Status", "Company", "Job title", "Person", "Role", "Person title", "LinkedIn", "Email",
+    "LinkedIn note", "Email subject", "Email body", "Follow-up message", "Version", "My feedback",
+    "Telegram message", "Created", "Updated", "Sent", "Job ID", "Job link",
+]
+OUTREACH_STATUSES = ["Awaiting approval", "Changes requested", "Approved - send on LinkedIn",
+                     "Email sent", "Sent on LinkedIn", "Replied", "Skipped"]
+
+
+class SheetTab:
+    """Any tab in the same Google Sheet, with its own columns."""
+
+    def __init__(self, book, name: str, columns: list[str]):
+        import gspread
+        self.columns = columns
+        try:
+            self.ws = book.worksheet(name)
+        except gspread.WorksheetNotFound:
+            self.ws = book.add_worksheet(title=name, rows=2000, cols=len(columns))
+        if self.ws.row_values(1) != columns:
+            self.ws.update(range_name="A1", values=[columns])
+            self.ws.freeze(rows=1)
+
+    def rows(self) -> list[dict]:
+        values = self.ws.get_all_values()
+        out = []
+        for i, row in enumerate(values[1:], start=2):
+            row = row + [""] * (len(self.columns) - len(row))
+            d = dict(zip(self.columns, row))
+            d["_row"] = i
+            out.append(d)
+        return out
+
+    def append(self, rows: list[dict]) -> None:
+        if rows:
+            self.ws.append_rows([[r.get(c, "") for c in self.columns] for r in rows],
+                                value_input_option="RAW")
+
+    def update_row(self, row_number: int, changes: dict) -> None:
+        from gspread.utils import rowcol_to_a1
+        self.ws.batch_update([{"range": rowcol_to_a1(row_number, self.columns.index(c) + 1), "values": [[v]]}
+                              for c, v in changes.items()], value_input_option="RAW")
+
+
+class CsvTab:
+    def __init__(self, path: str, columns: list[str]):
+        self.path, self.columns = Path(path), columns
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.path.exists():
+            with self.path.open("w", newline="") as f:
+                csv.writer(f).writerow(columns)
+
+    def rows(self) -> list[dict]:
+        with self.path.open(newline="") as f:
+            out = []
+            for i, row in enumerate(csv.DictReader(f), start=2):
+                row = {c: row.get(c) or "" for c in self.columns}
+                row["_row"] = i
+                out.append(row)
+            return out
+
+    def append(self, rows: list[dict]) -> None:
+        with self.path.open("a", newline="") as f:
+            csv.writer(f).writerows([[r.get(c, "") for c in self.columns] for r in rows])
+
+    def update_row(self, row_number: int, changes: dict) -> None:
+        with self.path.open(newline="") as f:
+            data = list(csv.reader(f))
+        target = data[row_number - 1]
+        target += [""] * (len(self.columns) - len(target))
+        for c, v in changes.items():
+            target[self.columns.index(c)] = v
+        with self.path.open("w", newline="") as f:
+            csv.writer(f).writerows(data)
+
+
+def open_outreach_tab(jobs_store):
+    """The Outreach tab next to the Jobs tab (or data/outreach.csv locally)."""
+    if isinstance(jobs_store, SheetStore):
+        return SheetTab(jobs_store.book, "Outreach", OUTREACH_COLUMNS)
+    return CsvTab(str(Path(jobs_store.path).with_name("outreach.csv")), OUTREACH_COLUMNS)

@@ -75,18 +75,21 @@ From now on it runs every morning at 7:00 AM IST. To run it right away: **Action
 
 ---
 
-## Agent 2: outreach
+## Agent 2: outreach (daily at 3:15 PM IST)
 
-In your sheet, set a job's **Status** to **Interested** (dropdown). On the next run (daily at 7 AM, or
-**Actions → Run workflow → outreach** any time), Agent 2:
+1. **7:00 AM**: Agent 1 adds new jobs to the Jobs tab and sends the shortlist to Telegram.
+2. **By 3 PM**: set the **Status** of jobs you like to **Interested**.
+3. **3:15 PM**: Agent 2 finds up to 3 people per job (named in the posting, hiring managers, recruiters),
+   writes a **separate draft for each person** (LinkedIn note under 300 characters, email if they published one,
+   and a follow-up), saves them in the **Outreach** tab and sends each to Telegram with
+   **✅ Approve · ✏️ Change · ❌ Skip**. Drafts usually arrive well before 5 PM.
+4. **On your phone** (handled by the script in your sheet, see `apps-script/Code.gs`):
+   - **✏️ Change**: reply with what to change ("shorter", "mention Halodoc"); Gemini rewrites it and sends it back.
+     Start a reply with `note:` or `email:` to set the exact text yourself.
+   - **✅ Approve**: the email is sent from your Gmail; for LinkedIn you get the profile link and the note to paste.
+   - **❌ Skip**: nothing is sent.
 
-- finds the recruiter or hiring manager named in the posting and any email the company published,
-- adds LinkedIn search links for the company's recruiters and product leaders,
-- writes a connection note (under 300 characters) and a follow-up message,
-- sets Status to **Outreach ready** and sends both drafts to your phone.
-
-You send the note yourself on LinkedIn (automated LinkedIn messages get accounts banned), then set Status
-to **Contacted**. If there's no change after about 5 working days, you get a follow-up reminder.
+Nothing is ever sent without your ✅. LinkedIn invites are sent by you (automation gets LinkedIn accounts banned).
 
 ## Changing what it looks for
 
