@@ -171,7 +171,7 @@ def follow_up(first_name: str, title: str, company: str, long: str, abroad_no_sa
         lines.append("I'm based in Bangalore. Could you confirm whether the role is open to candidates working from India?")
     if abroad_no_salary:
         lines.append("Could you share the salary range for this role and whether relocation and visa support are offered?")
-    lines.append("I'd love a short chat if you think there's a fit. Happy to share my resume.")
+    lines.append("I'd love a short chat if you think there's a fit. My case studies are at https://anupthargowda.github.io, and I'm happy to share my resume.")
     lines.append(f"Thanks, {ME}")
     return "\n\n".join(lines)
 
@@ -212,7 +212,7 @@ def template_drafts(person: dict, job: dict) -> dict:
     hi = f"Hi {first}," if first else "Hi,"
     body = (f"{hi}\n\nI'm a Senior Product Manager in Bangalore and I'm applying for the {job['title']} role at "
             f"{job['company']}. {long}\n\nI'd value a short conversation about the team and the role, and I'm happy "
-            f"to share my resume.\n\nThanks,\nAnuptha")
+            f"to share my resume.\n\nThanks,\nAnuptha\nPortfolio: https://anupthargowda.github.io")
     return {"linkedin_note": connection_note(first, job["title"], job["company"], short),
             "email_subject": f"{job['title']} at {job['company']} - Anuptha (Senior PM, AI products)",
             "email_body": body, "follow_up": follow}

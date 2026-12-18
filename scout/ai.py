@@ -18,7 +18,8 @@ PROFILE = """\
 Name: Anuptha. Based in Bangalore, India. Senior Product Manager, 11 years in tech (6+ in product).
 Approach: finds the right problem before choosing the solution, AI or not; designs where humans stay
 in the loop and how quality is tested and measured; prototypes hands-on with Claude Code, Cursor, Kiro.
-Nielsen Sports (Senior PM, Jun 2024 - present):
+Portfolio with case studies: https://anupthargowda.github.io
+Nielsen Sports (Senior PM, Jun 2024 - Nov 2026):
 - Led an LLM-powered Speech AI platform: broadcast analysis from 60+ minutes to under 5;
   20 analysts down to 3 auditors (85% less effort); 97% targeted brand detection accuracy;
   multilingual expansion added US$350K revenue.
@@ -100,8 +101,8 @@ Write for this person's role:
 Return JSON with exactly these keys:
 "linkedin_note": a LinkedIn connection note, at most 280 characters, starting with "Hi {{first name}}," (or "Hi," if no name), naming the role, ending with "- Anuptha".
 "email_subject": a specific subject line under 70 characters.
-"email_body": an email of 90-140 words, greeting by first name, 2 short paragraphs, mention she can share her resume, sign off "Anuptha".
-"follow_up": a LinkedIn message to send after they accept, 60-100 words, {job['eligibility_question']}
+"email_body": an email of 90-140 words, greeting by first name, 2 short paragraphs, mention she can share her resume, sign off "Anuptha" followed on the next line by her portfolio link https://anupthargowda.github.io.
+"follow_up": a LinkedIn message to send after they accept, 60-100 words, including her portfolio link https://anupthargowda.github.io, {job['eligibility_question']}
 """
 
 
