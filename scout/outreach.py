@@ -140,7 +140,7 @@ def find_people(company: str, key: str) -> list[tuple[str, str, str, str]]:
             if len(parts) < 2:
                 continue
             name, job_title = parts[0], parts[1]
-            if len(name.split()) > 4:
+            if not real_name(name):
                 continue
             people.append((role, name, job_title, link.split("?")[0]))
             found += 1
@@ -149,12 +149,31 @@ def find_people(company: str, key: str) -> list[tuple[str, str, str, str]]:
     return people
 
 
+PORTFOLIO = "https://anupthargowda.github.io"
+
+_NOT_NAMES = {"search", "linkedin", "jobs", "job", "hiring", "careers", "recruiter", "recruiting", "talent",
+              "people", "team", "profile", "home", "login", "sign"}
+
+
+def real_name(name: str) -> bool:
+    """True for something that looks like a person's name, e.g. 'Shalini Rajput', not 'search'."""
+    words = [w for w in re.split(r"[\s.]+", name.strip()) if w]
+    if not 2 <= len(words) <= 4:
+        return False
+    if any(w.lower() in _NOT_NAMES for w in words):
+        return False
+    return all(w[0].isupper() and w.replace("-", "").replace("'", "").isalpha() for w in words)
+
+
 def connection_note(first_name: str, title: str, company: str, short: str) -> str:
     hi = f"Hi {first_name}," if first_name else "Hi,"
     note = (f"{hi} I'm a Senior PM in Bangalore and have {short}. I'm interested in the {title} role at "
-            f"{company} and would love to connect. - {ME}")
+            f"{company} and would love to connect. Portfolio: {PORTFOLIO} - {ME}")
     if len(note) > 300:
-        note = f"{hi} Senior PM here; I've {short}. Keen on the {title[:60]} role at {company}. Would love to connect. - {ME}"
+        note = (f"{hi} Senior PM here; I've {short}. Keen on the {title[:60]} role at {company}. "
+                f"Would love to connect. {PORTFOLIO} - {ME}")
+    if len(note) > 300:
+        note = f"{hi} Senior PM keen on the {title[:60]} role at {company}. Would love to connect. {PORTFOLIO} - {ME}"
     return note[:300]
 
 
@@ -171,7 +190,7 @@ def follow_up(first_name: str, title: str, company: str, long: str, abroad_no_sa
         lines.append("I'm based in Bangalore. Could you confirm whether the role is open to candidates working from India?")
     if abroad_no_salary:
         lines.append("Could you share the salary range for this role and whether relocation and visa support are offered?")
-    lines.append("I'd love a short chat if you think there's a fit. My case studies are at https://anupthargowda.github.io, and I'm happy to share my resume.")
+    lines.append(f"I'd love a short chat if you think there's a fit. My case studies are at {PORTFOLIO}, and I'm happy to share my resume.")
     lines.append(f"Thanks, {ME}")
     return "\n\n".join(lines)
 
@@ -219,12 +238,18 @@ def template_drafts(person: dict, job: dict) -> dict:
 
 
 def fit_note(note: str) -> str:
-    """LinkedIn allows 300 characters in a connection note."""
+    """LinkedIn allows 300 characters in a connection note. The portfolio link always stays in."""
     note = (note or "").strip()
+    if PORTFOLIO not in note:
+        body = re.sub(r"\s*-\s*Anuptha\s*$", "", note).rstrip(" .")
+        note = f"{body}. {PORTFOLIO} - Anuptha"
     if len(note) <= 300:
         return note
-    cut = note[:295].rsplit(". ", 1)[0]
-    return (cut + ". - Anuptha")[:300]
+    tail = f" {PORTFOLIO} - Anuptha"
+    body = note[: note.index(PORTFOLIO)].rstrip(" .")
+    room = 300 - len(tail) - 1
+    cut = body[:room].rsplit(". ", 1)[0].rstrip(" .")
+    return (cut + "." + tail)[:300]
 
 
 def make_drafts(person: dict, job: dict) -> tuple[dict, str]:

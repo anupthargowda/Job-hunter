@@ -6,6 +6,7 @@ the caller falls back to a plain template, so outreach never stops.
 from __future__ import annotations
 
 import json
+import time
 import os
 import re
 from typing import Optional
@@ -68,18 +69,26 @@ def generate_json(prompt: str) -> Optional[dict]:
     key = _key()
     if not key:
         return None
-    try:
-        model = pick_model(key)
-        resp = requests.post(f"{API}/{model}:generateContent", params={"key": key}, timeout=90, json={
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.6, "responseMimeType": "application/json"},
-        })
-        resp.raise_for_status()
-        text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-        return json.loads(text)
-    except Exception as exc:  # any failure -> template fallback
-        print(f"Gemini not used ({exc.__class__.__name__}: {str(exc)[:120]})")
-        return None
+    last = None
+    for attempt in range(3):  # Gemini's free tier is often briefly busy (503): wait and try again
+        try:
+            model = pick_model(key)
+            resp = requests.post(f"{API}/{model}:generateContent", params={"key": key}, timeout=90, json={
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.6, "responseMimeType": "application/json"},
+            })
+            if resp.status_code in (429, 500, 503) and attempt < 2:
+                time.sleep(10 * (attempt + 1))
+                continue
+            resp.raise_for_status()
+            text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+            return json.loads(text)
+        except Exception as exc:  # any failure -> template fallback
+            last = exc
+            if attempt < 2:
+                time.sleep(10 * (attempt + 1))
+    print(f"Gemini not used ({last.__class__.__name__ if last else 'busy'}: {str(last)[:120] if last else ''})")
+    return None
 
 
 def draft_prompt(person: dict, job: dict) -> str:
@@ -99,7 +108,7 @@ Write for this person's role:
 - Recruiter / talent: lead with her fit and level for this exact role; {job['eligibility_question']}
 
 Return JSON with exactly these keys:
-"linkedin_note": a LinkedIn connection note, at most 280 characters, starting with "Hi {{first name}}," (or "Hi," if no name), naming the role, ending with "- Anuptha".
+"linkedin_note": a LinkedIn connection note, at most 280 characters, starting with "Hi {{first name}}," (or "Hi," if no name), naming the role, then her portfolio link https://anupthargowda.github.io, ending with "- Anuptha".
 "email_subject": a specific subject line under 70 characters.
 "email_body": an email of 90-140 words, greeting by first name, 2 short paragraphs, mention she can share her resume, sign off "Anuptha" followed on the next line by her portfolio link https://anupthargowda.github.io.
 "follow_up": a LinkedIn message to send after they accept, 60-100 words, including her portfolio link https://anupthargowda.github.io, {job['eligibility_question']}

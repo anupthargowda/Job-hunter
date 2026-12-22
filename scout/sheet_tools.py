@@ -6,7 +6,7 @@
 """
 import sys
 
-from scout.store import STATUSES, open_store
+from scout.store import STATUSES, open_outreach_tab, open_store
 
 
 def list_jobs() -> None:
@@ -33,9 +33,28 @@ def set_status(match: str, status: str) -> int:
     return hits
 
 
+def redo_outreach() -> None:
+    """Retire drafts still waiting for approval and put their jobs back to Interested, so the
+    next outreach run writes fresh drafts. Drafts already approved, sent or skipped are untouched."""
+    store = open_store()
+    tab = open_outreach_tab(store)
+    job_ids = set()
+    for r in tab.rows():
+        if r.get("Status") in ("Awaiting approval", "Changes requested"):
+            tab.update_row(r["_row"], {"Status": "Replaced"})
+            job_ids.add(r.get("Job ID", ""))
+            print(f"replaced draft for {r.get('Person')} at {r.get('Company')}")
+    for r in store.rows():
+        if r.get("Job ID") in job_ids and r.get("Status") == "Outreach ready":
+            store.update_row(r["_row"], {"Status": "Interested"})
+            print(f"job back to Interested: {r.get('Company')} | {r.get('Job title')}")
+
+
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "list":
         list_jobs()
+    elif len(sys.argv) >= 2 and sys.argv[1] == "redo-outreach":
+        redo_outreach()
     elif len(sys.argv) >= 4 and sys.argv[1] == "set":
         set_status(sys.argv[2], sys.argv[3])
     else:
