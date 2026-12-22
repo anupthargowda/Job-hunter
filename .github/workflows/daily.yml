@@ -9,8 +9,16 @@ on:
       mode:
         description: "What to run"
         type: choice
-        options: [daily-run, outreach, check-companies, rebuild-sheet, test-telegram]
+        options: [daily-run, outreach, check-companies, rebuild-sheet, test-telegram, list-jobs, set-status]
         default: daily-run
+      match:
+        description: "set-status only: text from the company or job title"
+        required: false
+        default: ""
+      status:
+        description: "set-status only: the new Status"
+        required: false
+        default: ""
 
 jobs:
   scout:
@@ -31,6 +39,8 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MATCH: ${{ github.event.inputs.match }}
+          STATUS: ${{ github.event.inputs.status }}
         run: |
           if [ "${{ github.event.schedule }}" = "45 9 * * *" ]; then
             python -m scout.outreach
@@ -40,6 +50,10 @@ jobs:
             python -m scout.outreach
           elif [ "${{ github.event.inputs.mode }}" = "test-telegram" ]; then
             python -m scout.main --test-telegram
+          elif [ "${{ github.event.inputs.mode }}" = "list-jobs" ]; then
+            python -m scout.sheet_tools list
+          elif [ "${{ github.event.inputs.mode }}" = "set-status" ]; then
+            python -m scout.sheet_tools set "$MATCH" "$STATUS"
           elif [ "${{ github.event.inputs.mode }}" = "rebuild-sheet" ]; then
             python -m scout.main --rebuild
           else
