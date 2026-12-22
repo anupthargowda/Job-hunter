@@ -147,6 +147,12 @@ function onButton_(cq) {
     return;
   }
 
+  if (item.Status === 'Replaced') {
+    removeButtons_(msgId);
+    say_('This draft was replaced by a newer one for ' + esc_(item.Person || item.Company) + '. Use the newer message.');
+    return;
+  }
+
   if (action === 'ok') {
     if (item.Status === 'Email sent' || item.Status === 'Approved - send on LinkedIn' || item.Status === 'Sent on LinkedIn') {
       say_('Already approved earlier: ' + esc_(item.Person || item.Company) + '.');
