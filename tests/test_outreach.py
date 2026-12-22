@@ -43,7 +43,7 @@ def _setup(tmp_path, monkeypatch, people=None, gemini=None):
     sent, buttons = [], []
     monkeypatch.setattr(store, "open_store", lambda: db)
     monkeypatch.setattr(outreach.notify, "_send", lambda text: sent.append(text) or True)
-    monkeypatch.setattr(outreach.notify, "send_with_buttons", lambda text, item: buttons.append((text, item)) or "42")
+    monkeypatch.setattr(outreach.notify, "send_with_buttons", lambda text, item, url="": buttons.append((text, item)) or "42")
     monkeypatch.setenv("SERPAPI_KEY", "k" if people else "")
     monkeypatch.setattr(outreach, "searches_left", lambda key: 100)
     monkeypatch.setattr(outreach, "find_people", lambda company, key: people or [])

@@ -30,7 +30,7 @@ def _send(text: str) -> bool:
     return resp.ok
 
 
-def send_with_buttons(text: str, item_id: str) -> str:
+def send_with_buttons(text: str, item_id: str, open_url: str = "") -> str:
     """Send a draft with Approve / Change / Skip buttons. Returns Telegram's message id ('' if not sent)."""
     raw_token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     found = re.search(r"(\d{6,}:[A-Za-z0-9_-]{20,})", raw_token)
@@ -44,6 +44,8 @@ def send_with_buttons(text: str, item_id: str) -> str:
         {"text": "✏️ Change", "callback_data": f"ed|{item_id}"},
         {"text": "❌ Skip", "callback_data": f"sk|{item_id}"},
     ]]}
+    if open_url.startswith("https://"):
+        keyboard["inline_keyboard"].append([{"text": "🔗 Open profile", "url": open_url}])
     resp = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", timeout=20, json={
         "chat_id": chat_id, "text": text[:MAX_LEN], "parse_mode": "HTML",
         "disable_web_page_preview": True, "reply_markup": keyboard})

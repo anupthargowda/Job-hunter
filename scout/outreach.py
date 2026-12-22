@@ -269,14 +269,15 @@ def draft_message(item: dict) -> str:
     lines = [f"<b>{e(item['Company'])} · {e(item['Job title'])}</b>",
              f"To: <b>{e(who)}</b>" + (f" - {e(item['Person title'])}" if item["Person title"] else "")
              + f" ({e(item['Role'])})"]
-    if item["LinkedIn"]:
-        lines.append(f'<a href="{e(item["LinkedIn"], quote=True)}">LinkedIn profile</a>'
-                     if "/in/" in item["LinkedIn"] else f'<a href="{e(item["LinkedIn"], quote=True)}">Find people on LinkedIn</a>')
     if item["Email"]:
-        lines.append(f"Email: {e(item['Email'])}")
-    lines.append(f"\n<b>LinkedIn note</b> ({len(item['LinkedIn note'])}/300):\n<code>{e(item['LinkedIn note'])}</code>")
-    if item["Email"]:
-        lines.append(f"\n<b>Email</b> - {e(item['Email subject'])}\n{e(item['Email body'])}")
+        lines.append(f"📧 <b>Email draft</b>. Approve sends it from your Gmail to {e(item['Email'])}")
+        lines.append(f"\n<b>Subject:</b> {e(item['Email subject'])}\n\n{e(item['Email body'])}")
+    else:
+        lines.append("🔗 <b>LinkedIn draft</b>. No email found, so this one is for LinkedIn. "
+                     "Tap <b>Open profile</b> below, then Connect, Add a note, and paste.")
+        lines.append(f"\n<b>Connection note</b> ({len(item['LinkedIn note'])}/300), tap to copy:\n"
+                     f"<code>{e(item['LinkedIn note'])}</code>")
+        lines.append(f"\n<b>Message once they accept</b>, tap to copy:\n<code>{e(item['Follow-up message'])}</code>")
     lines.append(f"\nVersion {item['Version']}. Tap ✏️ Change and reply with what to change.")
     return "\n".join(lines)
 
@@ -314,7 +315,33 @@ def people_for_job(row: dict, text: str) -> list[dict]:
     if not chosen:
         chosen = [{"name": "", "role": "Recruiter (search)", "title": "", "linkedin": search[0][1],
                    "email": emails[0] if emails else ""}]
+    for p in chosen:
+        if not p["email"] and p["name"]:
+            p["email"] = find_email(p["name"], row["Company"], row.get("Company website", ""))
     return chosen
+
+
+def find_email(name: str, company: str, website: str = "") -> str:
+    """A person's work email from Hunter.io (free plan: about 25 lookups a month).
+    Only returns addresses Hunter is fairly confident about. Empty when not set up or not found."""
+    key = os.environ.get("HUNTER_API_KEY", "").strip()
+    words = name.split()
+    if not key or len(words) < 2:
+        return ""
+    params = {"first_name": words[0], "last_name": words[-1], "api_key": key}
+    domain = re.sub(r"^https?://(www\.)?", "", website or "").split("/")[0]
+    if domain:
+        params["domain"] = domain
+    else:
+        params["company"] = company
+    try:
+        data = requests.get("https://api.hunter.io/v2/email-finder", params=params, timeout=30).json().get("data") or {}
+    except (requests.RequestException, ValueError):
+        return ""
+    if data.get("email") and (data.get("score") or 0) >= 70:
+        print(f"Email found for {name}: confidence {data.get('score')}")
+        return data["email"]
+    return ""
 
 
 def run(max_people: int = MAX_PER_DAY) -> None:
@@ -344,7 +371,7 @@ def run(max_people: int = MAX_PER_DAY) -> None:
                 "Version": "1", "My feedback": "", "Created": today, "Updated": today, "Sent": "",
                 "Job ID": row["Job ID"], "Job link": row["Job link"],
             }
-            item["Telegram message"] = notify.send_with_buttons(draft_message(item), item["ID"])
+            item["Telegram message"] = notify.send_with_buttons(draft_message(item), item["ID"], "" if item["Email"] else item["LinkedIn"])
             new_items.append(item)
             made += 1
             print(f"Draft ({source}) for {item['Person'] or 'search'} ({item['Role']}) at {row['Company']}")

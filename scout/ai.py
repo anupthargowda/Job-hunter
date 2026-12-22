@@ -109,8 +109,8 @@ Write for this person's role:
 
 Return JSON with exactly these keys:
 "linkedin_note": a LinkedIn connection note, at most 280 characters, starting with "Hi {{first name}}," (or "Hi," if no name), naming the role, then her portfolio link https://anupthargowda.github.io, ending with "- Anuptha".
-"email_subject": a specific subject line under 70 characters.
-"email_body": an email of 90-140 words, greeting by first name, 2 short paragraphs, mention she can share her resume, sign off "Anuptha" followed on the next line by her portfolio link https://anupthargowda.github.io.
+"email_subject": a specific subject line under 70 characters that names the role, e.g. "Senior PM role at X: AI products, 11 yrs in tech".
+"email_body": a proper job-search email of 150-200 words, greeting by first name, in 3 short paragraphs: (1) why she is writing and what specifically about this company and role drew her, using facts from the job description; (2) the value she would bring, with ONE or TWO matching results from her profile; (3) a clear ask for a short call, and that her resume is attached on request. Sign off "Anuptha" followed on the next line by her portfolio link https://anupthargowda.github.io.
 "follow_up": a LinkedIn message to send after they accept, 60-100 words, including her portfolio link https://anupthargowda.github.io, {job['eligibility_question']}
 """
 
