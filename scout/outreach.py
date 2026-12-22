@@ -83,7 +83,7 @@ def find_contacts(text: str) -> tuple[list[str], list[str]]:
     names = []
     for m in _NAME_CUE.finditer(text):
         name = m.group(1).strip()
-        if name not in names and not name.lower().startswith(("the ", "our ", "we ")):
+        if name not in names and real_name(name) and not name.lower().startswith(("the ", "our ", "we ")):
             names.append(name)
     emails = []
     for e in _EMAIL.findall(text):
@@ -152,7 +152,9 @@ def find_people(company: str, key: str) -> list[tuple[str, str, str, str]]:
 PORTFOLIO = "https://anupthargowda.github.io"
 
 _NOT_NAMES = {"search", "linkedin", "jobs", "job", "hiring", "careers", "recruiter", "recruiting", "talent",
-              "people", "team", "profile", "home", "login", "sign"}
+              "people", "team", "profile", "home", "login", "sign", "remote", "seo", "social", "media", "marketing",
+              "product", "manager", "management", "sales", "senior", "lead", "head", "director", "engineering",
+              "design", "data", "growth", "content", "support", "customer", "operations", "hr", "office", "global"}
 
 
 def real_name(name: str) -> bool:
