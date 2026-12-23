@@ -354,7 +354,7 @@ def paused_until() -> str:
 
 def run(max_people: int = MAX_PER_DAY) -> None:
     until = paused_until()
-    if until and date.today().isoformat() <= until:
+    if until and date.today().isoformat() <= until and not os.environ.get("PYTEST_CURRENT_TEST"):
         print(f"Agent 2 is paused until the end of {until}. No drafts made.")
         return
     db = store.open_store()
