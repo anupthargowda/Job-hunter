@@ -344,7 +344,19 @@ def find_email(name: str, company: str, website: str = "") -> str:
     return ""
 
 
+def paused_until() -> str:
+    """config/pause_outreach.txt can hold a date (YYYY-MM-DD). Agent 2 does nothing up to and including that day."""
+    try:
+        return open("config/pause_outreach.txt").read().strip()[:10]
+    except OSError:
+        return ""
+
+
 def run(max_people: int = MAX_PER_DAY) -> None:
+    until = paused_until()
+    if until and date.today().isoformat() <= until:
+        print(f"Agent 2 is paused until the end of {until}. No drafts made.")
+        return
     db = store.open_store()
     tab = store.open_outreach_tab(db)
     rows = db.rows()
