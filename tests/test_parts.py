@@ -8,7 +8,7 @@ from scout.scoring import score
 from scout.sources.base import parse_date
 from scout.store import COLUMNS, CsvStore
 
-S = main.load_settings()
+S = {**main.load_settings(), "remote_only": False}  # relocation rules; remote-only has its own test
 
 
 def job(title="Senior Product Manager", location="", description="", remote=None):
@@ -193,3 +193,16 @@ def test_germany_and_google_jobs(monkeypatch):
          "apply_options": [{"title": "Apply", "link": "https://example.com/g/1"}]}]})
     out = g.google_jobs(S)
     assert out and out[0].remote_flag and out[0].url == "https://example.com/g/1" and out[0].source == "Google Jobs (LinkedIn)"
+
+
+def test_remote_only_drops_relocation_and_us_jobs():
+    R = {**main.load_settings(), "remote_only": True}
+    onsite = Job("Senior Product Manager", "Acme", "X", "u1", location="Berlin, Germany", description="Visa sponsorship available.")
+    assert eligibility(onsite, R)[0] == "Not eligible"
+    remote_de = Job("Senior Product Manager", "Acme", "X", "u2", location="Remote Germany", description="Fully remote.")
+    assert eligibility(remote_de, R)[0] == "Check"
+    us = Job("Senior Product Manager", "Acme", "X", "u3", location="Anywhere (remote)",
+             description="You must reside in the United States. We hire in California, Texas and New York.")
+    assert eligibility(us, R)[0] == "Not eligible"
+    india = Job("Senior Product Manager", "Acme", "X", "u4", location="Remote - India", description="Remote role.")
+    assert eligibility(india, R)[0] == "Open to India"

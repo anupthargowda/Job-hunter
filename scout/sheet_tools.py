@@ -50,9 +50,34 @@ def redo_outreach() -> None:
             print(f"job back to Interested: {r.get('Company')} | {r.get('Job title')}")
 
 
+def cleanup() -> None:
+    """Remove jobs you haven't acted on that the current rules say aren't for you
+    (for example US-only roles or on-site jobs abroad). Rows you've touched are kept."""
+    from scout import filters, main
+    from scout.models import Job
+    settings = main.load_settings()
+    store = open_store()
+    drop = []
+    for r in store.rows():
+        if r.get("Status") not in ("Check eligibility", "New", "Shortlisted"):
+            continue
+        job = Job(title=r.get("Job title", ""), company=r.get("Company", ""), source=r.get("Source", ""),
+                  url=r.get("Job link", ""), location=r.get("Location", ""),
+                  description=r.get("Job description (for agents)", ""))
+        label, why = filters.eligibility(job, settings)
+        if label == "Not eligible":
+            drop.append((r["_row"], r.get("Company"), r.get("Job title"), why))
+    for row, company, title, why in sorted(drop, reverse=True):
+        store.ws.delete_rows(row)
+        print(f"removed: {company} | {title} ({why})")
+    print(f"{len(drop)} job(s) removed")
+
+
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "list":
         list_jobs()
+    elif len(sys.argv) >= 2 and sys.argv[1] == "cleanup":
+        cleanup()
     elif len(sys.argv) >= 2 and sys.argv[1] == "redo-outreach":
         redo_outreach()
     elif len(sys.argv) >= 4 and sys.argv[1] == "set":

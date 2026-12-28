@@ -102,7 +102,7 @@ def offline(monkeypatch):
 
 
 def run():
-    settings = main.load_settings()
+    settings = {**main.load_settings(), "remote_only": False}
     settings["min_save_score"] = 0  # keep every eligible sample job so each rule can be checked
     errors = []
     raw = main.collect(settings, errors)

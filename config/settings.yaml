@@ -210,6 +210,7 @@ restriction_words:       # a "worldwide" job that says any of these is not open 
   - work authorisation
   - right to work
   - eligible to work in
+remote_only: true        # only remote jobs you can do from India; no relocation abroad
 target_countries:        # relocation countries; jobs here without sponsor words are "Unclear"
   - sweden
   - sverige

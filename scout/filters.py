@@ -98,6 +98,30 @@ def unwanted(job: Job, s: dict) -> str:
     return ""
 
 
+_US_STATES = ["alabama", "alaska", "arizona", "arkansas", "california", "colorado", "connecticut", "delaware",
+    "florida", "georgia", "hawaii", "idaho", "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine",
+    "maryland", "massachusetts", "michigan", "minnesota", "mississippi", "missouri", "montana", "nebraska", "nevada",
+    "new hampshire", "new jersey", "new mexico", "new york", "north carolina", "north dakota", "ohio", "oklahoma",
+    "oregon", "pennsylvania", "rhode island", "south carolina", "south dakota", "tennessee", "texas", "utah", "vermont",
+    "virginia", "washington", "west virginia", "wisconsin", "wyoming"]
+_US_RESIDENCY = re.compile(
+    r"(reside|residing|located|live|living|based|residents?)\s+(in|within)\s+(the\s+)?(u\.?s\.?a?|united states|us states)\b"
+    r"|following (u\.?s\.?\s+)?states|(authori[sz]ed|eligible|legally able) to work in the (u\.?s\.?|united states)"
+    r"|u\.?s\.?[- ]based (candidates|applicants|employees)|(within|across) the (continental )?u\.?s\.?\b"
+    r"|us citizens?|u\.s\. citizens?|united states citizens?|pst|est time zone|eastern time|pacific time")
+
+
+def us_limited(text: str) -> str:
+    """Returns why a job looks limited to people living in the US, or "" if it doesn't."""
+    m = _US_RESIDENCY.search(text)
+    if m:
+        return m.group(0)
+    states = [st for st in _US_STATES if re.search(rf"\b{st}\b", text)]
+    if len(states) >= 3:
+        return "lists US states: " + ", ".join(states[:3])
+    return ""
+
+
 def eligibility(job: Job, s: dict) -> tuple[str, str]:
     """Label a job Open to India / Bangalore hybrid/office / Visa sponsorship / Check / Not eligible."""
     location = job.location.lower()
@@ -146,10 +170,17 @@ def eligibility(job: Job, s: dict) -> tuple[str, str]:
         return "Open to India", f'posting says "{india_phrase[0]}"'
     if blocked:
         return "Not eligible", f'says "{blocked[0]}"'
+    us = us_limited(job.description.lower())
+    if us:
+        return "Not eligible", f'looks limited to the US ("{us}")'
     if worldwide:
         if limits:
             return "Not eligible", f'listed as worldwide but says "{limits[0]}"'
         return "Check", "listed as worldwide; no time-zone or country limit found - confirm before applying"
+    if target and s.get("remote_only"):
+        if is_remote and not _has(location, ["hybrid", "office", "on-site", "onsite"]):
+            return "Check", f"remote in {target[0].title()}; confirm they hire people living in India"
+        return "Not eligible", f"based in {target[0].title()}, not remote (you want remote work from India)"
     if target:
         if sponsor:
             return "Visa sponsorship", f'{target[0].title()} role that mentions "{sponsor[0]}"'
