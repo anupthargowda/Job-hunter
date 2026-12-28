@@ -65,6 +65,9 @@ def cleanup(preview: bool = False) -> None:
                   url=r.get("Job link", ""), location=r.get("Location", ""),
                   description=r.get("Job description (for agents)", ""))
         label, why = filters.eligibility(job, settings)
+        if preview and label != "Not eligible":
+            print(f"kept: {r.get('Company')} | {r.get('Job title')} | {r.get('Location')} | {label} | "
+                  f"description {len(job.description)} chars | {job.description[:0]}")
         if label == "Not eligible":
             drop.append((r["_row"], r.get("Company"), r.get("Job title"), why))
     for row, company, title, why in sorted(drop, reverse=True):
