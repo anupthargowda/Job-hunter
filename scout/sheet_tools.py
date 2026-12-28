@@ -50,7 +50,7 @@ def redo_outreach() -> None:
             print(f"job back to Interested: {r.get('Company')} | {r.get('Job title')}")
 
 
-def cleanup() -> None:
+def cleanup(preview: bool = False) -> None:
     """Remove jobs you haven't acted on that the current rules say aren't for you
     (for example US-only roles or on-site jobs abroad). Rows you've touched are kept."""
     from scout import filters, main
@@ -68,14 +68,17 @@ def cleanup() -> None:
         if label == "Not eligible":
             drop.append((r["_row"], r.get("Company"), r.get("Job title"), why))
     for row, company, title, why in sorted(drop, reverse=True):
-        store.ws.delete_rows(row)
-        print(f"removed: {company} | {title} ({why})")
-    print(f"{len(drop)} job(s) removed")
+        if not preview:
+            store.ws.delete_rows(row)
+        print(f"{'would remove' if preview else 'removed'}: {company} | {title} ({why})")
+    print(f"{len(drop)} job(s) {'would be removed' if preview else 'removed'}")
 
 
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "list":
         list_jobs()
+    elif len(sys.argv) >= 2 and sys.argv[1] == "cleanup-preview":
+        cleanup(preview=True)
     elif len(sys.argv) >= 2 and sys.argv[1] == "cleanup":
         cleanup()
     elif len(sys.argv) >= 2 and sys.argv[1] == "redo-outreach":
