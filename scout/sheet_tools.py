@@ -51,8 +51,8 @@ def redo_outreach() -> None:
 
 
 def cleanup(preview: bool = False) -> None:
-    """Remove jobs you haven't acted on that the current rules say aren't for you
-    (for example US-only roles or on-site jobs abroad). Rows you've touched are kept."""
+    """Colour light red the jobs you haven't acted on that the current rules say aren't for you
+    (on-site abroad, remote only within another country, US-only). Nothing is deleted."""
     from scout import filters, main
     from scout.models import Job
     settings = main.load_settings()
@@ -65,16 +65,18 @@ def cleanup(preview: bool = False) -> None:
                   url=r.get("Job link", ""), location=r.get("Location", ""),
                   description=r.get("Job description (for agents)", ""))
         label, why = filters.eligibility(job, settings)
-        if preview and label != "Not eligible":
-            print(f"kept: {r.get('Company')} | {r.get('Job title')} | {r.get('Location')} | {label} | "
-                  f"description {len(job.description)} chars | {job.description[:0]}")
         if label == "Not eligible":
             drop.append((r["_row"], r.get("Company"), r.get("Job title"), why))
-    for row, company, title, why in sorted(drop, reverse=True):
+    formats = []
+    for row, company, title, why in sorted(drop):
         if not preview:
-            store.ws.delete_rows(row)
-        print(f"{'would remove' if preview else 'removed'}: {company} | {title} ({why})")
-    print(f"{len(drop)} job(s) {'would be removed' if preview else 'removed'}")
+            store.update_row(row, {"Eligibility": "Not eligible", "Eligibility reason": why})
+            formats.append({"range": f"A{row}:AA{row}",
+                            "format": {"backgroundColor": {"red": 0.96, "green": 0.8, "blue": 0.8}}})
+        print(f"{'would mark' if preview else 'marked'}: {company} | {title} ({why})")
+    if formats:
+        store.ws.batch_format(formats)
+    print(f"{len(drop)} job(s) {'would be marked' if preview else 'marked'} in light red; nothing deleted")
 
 
 if __name__ == "__main__":
