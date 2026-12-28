@@ -178,8 +178,8 @@ def eligibility(job: Job, s: dict) -> tuple[str, str]:
             return "Not eligible", f'listed as worldwide but says "{limits[0]}"'
         return "Check", "listed as worldwide; no time-zone or country limit found - confirm before applying"
     if target and s.get("remote_only"):
-        if is_remote and not _has(location, ["hybrid", "office", "on-site", "onsite"]):
-            return "Check", f"remote in {target[0].title()}; confirm they hire people living in India"
+        if is_remote:
+            return "Not eligible", f"remote only for people living in {target[0].title()}, not India"
         return "Not eligible", f"based in {target[0].title()}, not remote (you want remote work from India)"
     if target:
         if sponsor:

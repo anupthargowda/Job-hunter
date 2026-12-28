@@ -200,7 +200,7 @@ def test_remote_only_drops_relocation_and_us_jobs():
     onsite = Job("Senior Product Manager", "Acme", "X", "u1", location="Berlin, Germany", description="Visa sponsorship available.")
     assert eligibility(onsite, R)[0] == "Not eligible"
     remote_de = Job("Senior Product Manager", "Acme", "X", "u2", location="Remote Germany", description="Fully remote.")
-    assert eligibility(remote_de, R)[0] == "Check"
+    assert eligibility(remote_de, R)[0] == "Not eligible"
     us = Job("Senior Product Manager", "Acme", "X", "u3", location="Anywhere (remote)",
              description="You must reside in the United States. We hire in California, Texas and New York.")
     assert eligibility(us, R)[0] == "Not eligible"
