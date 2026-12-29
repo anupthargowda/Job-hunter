@@ -13,3 +13,12 @@ def test_contacts_without_search_give_linkedin_searches():
     out = contacts.contacts_for(row, key="")
     assert out["CEO / founder"].startswith("Not found. Search: https://www.linkedin.com/")
     assert "jobs@acme.com" in out["Recruiter"]
+
+
+def test_best_apply_link_prefers_company_site():
+    from scout.sources.google_jobs import best_apply_link, is_aggregator
+    opts = [{"link": "https://www.iimjobs.com/j/1"}, {"link": "https://in.linkedin.com/jobs/1"},
+            {"link": "https://jobs.lever.co/acme/1"}]
+    assert best_apply_link(opts) == "https://jobs.lever.co/acme/1"
+    assert best_apply_link(opts[:2]) == "https://in.linkedin.com/jobs/1"
+    assert is_aggregator("https://www.iimjobs.com/j/1")

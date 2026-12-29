@@ -34,6 +34,19 @@ def add_manual(path: str = "config/manual_jobs.csv") -> None:
     print(f"Added {len(new)} jobs")
 
 
+def fix_links() -> None:
+    """Rows whose Apply link is a copy site (IIM Jobs, BeBee...): point Apply link to a careers-page search."""
+    from .sources.google_jobs import careers_search, is_aggregator
+    store = open_store()
+    n = 0
+    for r in store.rows():
+        if r.get("Company") and is_aggregator(r.get("Apply link", "")):
+            store.update_row(r["_row"], {"Apply link": careers_search(r["Company"], r["Job title"])})
+            print(f"row {r['_row']} | {r['Status']} | {r['Company']} | {r['Job title']} | was {r['Apply link'][:60]}")
+            n += 1
+    print(f"Fixed {n} apply links")
+
+
 def list_jobs() -> None:
     store = open_store()
     for r in store.rows():
@@ -105,7 +118,9 @@ def cleanup(preview: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) >= 2 and sys.argv[1] == "add-manual":
+    if len(sys.argv) >= 2 and sys.argv[1] == "fix-links":
+        fix_links()
+    elif len(sys.argv) >= 2 and sys.argv[1] == "add-manual":
         add_manual()
     elif len(sys.argv) >= 2 and sys.argv[1] == "list":
         list_jobs()

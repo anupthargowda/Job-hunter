@@ -25,6 +25,30 @@ def posted_from_text(text: str):
     return datetime.now(timezone.utc) - delta
 
 
+# Job sites that copy listings and often can't be applied on (or ask for payment).
+AGGREGATORS = ("iimjobs", "bebee", "resumly", "adzuna", "talent.com", "jobrapido", "jobleads", "shine.com",
+               "foundit", "jobfern", "jobgether", "opentalent", "glassdoor", "ziprecruiter", "simplyhired",
+               "careerjet", "jooble", "hirist", "dailyremote", "remoterocketship", "builtin", "learn4good")
+
+
+def is_aggregator(link: str) -> bool:
+    return any(a in (link or "").lower() for a in AGGREGATORS)
+
+
+def best_apply_link(options: list[dict]) -> str:
+    """Prefer the company's own careers page, then LinkedIn / Naukri, then copy sites."""
+    links = [o.get("link", "") for o in options if o.get("link")]
+    own = [l for l in links if not is_aggregator(l) and "linkedin.com" not in l and "naukri.com" not in l
+           and "indeed." not in l]
+    big = [l for l in links if "linkedin.com" in l or "naukri.com" in l or "indeed." in l]
+    return (own or big or links or [""])[0]
+
+
+def careers_search(company: str, title: str) -> str:
+    from urllib.parse import quote_plus
+    return "https://www.google.com/search?q=" + quote_plus(f'"{company}" careers "{title}"')
+
+
 def google_jobs(settings: dict) -> list[Job]:
     key = os.environ.get("SERPAPI_KEY", "").strip()
     if not key:
@@ -44,7 +68,9 @@ def google_jobs(settings: dict) -> list[Job]:
         for item in data.get("jobs_results", []) if isinstance(data, dict) else []:
             ext = item.get("detected_extensions") or {}
             options = item.get("apply_options") or []
-            apply = options[0].get("link", "") if options else ""
+            apply = best_apply_link(options)
+            if is_aggregator(apply) or not apply:
+                apply = careers_search(item.get("company_name", ""), item.get("title", ""))
             location = item.get("location", "")
             if ext.get("work_from_home") and "remote" not in location.lower():
                 location = (location + " (remote)").strip()
@@ -52,7 +78,7 @@ def google_jobs(settings: dict) -> list[Job]:
                 title=item.get("title", ""),
                 company=item.get("company_name", ""),
                 source=f"Google Jobs ({item.get('via', '').replace('via ', '')})".replace(" ()", ""),
-                url=apply or item.get("share_link", ""),
+                url=(options[0].get("link", "") if options else "") or item.get("share_link", ""),
                 apply_url=apply,
                 location=location,
                 description=clean_text(item.get("description")),
