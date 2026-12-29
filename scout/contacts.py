@@ -18,7 +18,7 @@ import requests
 from .outreach import find_contacts, find_email, real_name, searches_left
 from .store import open_store
 
-SKIP_STATUS = {"Closed", "Rejected", "Not interested"}
+SKIP_STATUS = {"Closed", "Rejected", "Not interested", "Not remote"}
 KEEP_SEARCHES = 30          # leave these for the daily job searches
 SEARCH_TITLES = ('(CEO OR "chief executive" OR founder OR "co-founder" OR "head of product" OR "director of product" '
                  'OR "VP product" OR "chief product officer" OR CPO OR "group product manager" OR recruiter '

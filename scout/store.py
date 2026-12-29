@@ -46,7 +46,7 @@ PRIORITY_COLOURS = {"Priority 1": {"red": 0.85, "green": 0.94, "blue": 0.83},   
                     "Older": {"red": 1.0, "green": 1.0, "blue": 1.0}}
 
 STATUSES = ["New", "Shortlisted", "Check eligibility", "Interested", "Outreach ready", "Contacted",
-            "Applied", "Interview", "Offer", "Rejected", "Not interested", "Closed"]
+            "Applied", "Interview", "Offer", "Rejected", "Not interested", "Not remote", "Closed"]
 
 
 def to_row(job: Job) -> list[str]:
@@ -82,7 +82,7 @@ class SheetStore:
         if self.ws.row_values(1) != COLUMNS:
             self.ws.update(range_name="A1", values=[COLUMNS])
             self.ws.freeze(rows=1)
-            self._status_dropdown(book)
+        self._status_dropdown(book)   # keeps the Status choices up to date
 
     def _status_dropdown(self, book) -> None:
         """Make the Status column a one-click dropdown."""
