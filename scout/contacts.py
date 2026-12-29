@@ -107,7 +107,9 @@ def wanted(row: dict) -> bool:
 def run(limit: int = 25) -> None:
     store = open_store()
     rows = [r for r in store.rows() if wanted(r)]
-    rows.sort(key=lambda r: (r.get("Priority") != "Priority 1", -int(r.get("Score") or 0)))
+    # jobs you applied to (marked Interested) first, then the newest, then the best scores
+    rows.sort(key=lambda r: (r.get("Status") not in ("Interested", "Applied", "Outreach ready"),
+                             r.get("Priority") != "Priority 1", -int(r.get("Score") or 0)))
     key = os.environ.get("SERPAPI_KEY", "").strip()
     left = searches_left(key) if key else 0
     print(f"Jobs needing contacts: {len(rows)} | searches left this month: {left}")
