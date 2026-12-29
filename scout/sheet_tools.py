@@ -9,6 +9,31 @@ import sys
 from scout.store import STATUSES, open_outreach_tab, open_store
 
 
+def add_manual(path: str = "config/manual_jobs.csv") -> None:
+    """Add jobs you found yourself (config/manual_jobs.csv) to the top of the sheet. Skips ones already there."""
+    import csv
+    import hashlib
+    from datetime import date
+    from .store import COLUMNS, priority_label
+    store = open_store()
+    have = {r.get("Job link", "") for r in store.rows()}
+    new = []
+    for j in csv.DictReader(open(path)):
+        if j["link"] in have:
+            continue
+        row = dict.fromkeys(COLUMNS, "")
+        row.update({"Job ID": hashlib.sha1(j["link"].encode()).hexdigest()[:12], "Status": j["status"],
+                    "Job title": j["title"], "Company": j["company"], "Eligibility": "Open to India",
+                    "Eligibility reason": "Added by hand: remote, India", "Location": j["location"],
+                    "Date found": date.today().isoformat(), "Source": "Added by hand", "Job link": j["link"],
+                    "Apply link": j["link"], "Company website": j["website"], "My notes": j["notes"],
+                    "Priority": priority_label(date.today())})
+        new.append([row[c] for c in COLUMNS])
+    if new:
+        store.ws.insert_rows(new, row=2, value_input_option="USER_ENTERED")
+    print(f"Added {len(new)} jobs")
+
+
 def list_jobs() -> None:
     store = open_store()
     for r in store.rows():
@@ -80,7 +105,9 @@ def cleanup(preview: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) >= 2 and sys.argv[1] == "list":
+    if len(sys.argv) >= 2 and sys.argv[1] == "add-manual":
+        add_manual()
+    elif len(sys.argv) >= 2 and sys.argv[1] == "list":
         list_jobs()
     elif len(sys.argv) >= 2 and sys.argv[1] == "cleanup-preview":
         cleanup(preview=True)

@@ -9,7 +9,7 @@ on:
       mode:
         description: "What to run"
         type: choice
-        options: [daily-run, outreach, check-companies, rebuild-sheet, test-telegram, list-jobs, set-status, redo-outreach, cleanup-preview, cleanup, probe-companies, probe-feeds, find-contacts]
+        options: [daily-run, outreach, check-companies, rebuild-sheet, test-telegram, list-jobs, set-status, redo-outreach, cleanup-preview, cleanup, probe-companies, probe-feeds, find-contacts, add-manual]
         default: daily-run
       match:
         description: "set-status only: text from the company or job title"
@@ -53,6 +53,8 @@ jobs:
             python -m scout.main --test-telegram
           elif [ "${{ github.event.inputs.mode }}" = "redo-outreach" ]; then
             python -m scout.sheet_tools redo-outreach && python -m scout.outreach
+          elif [ "${{ github.event.inputs.mode }}" = "add-manual" ]; then
+            python -m scout.sheet_tools add-manual
           elif [ "${{ github.event.inputs.mode }}" = "find-contacts" ]; then
             python -m scout.contacts ${MATCH:-25}
           elif [ "${{ github.event.inputs.mode }}" = "probe-feeds" ]; then
