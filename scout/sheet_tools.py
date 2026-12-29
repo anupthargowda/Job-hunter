@@ -71,7 +71,7 @@ def cleanup(preview: bool = False) -> None:
     for row, company, title, why in sorted(drop):
         if not preview:
             store.update_row(row, {"Eligibility": "Not eligible", "Eligibility reason": why})
-            formats.append({"range": f"A{row}:AA{row}",
+            formats.append({"range": f"A{row}:AF{row}",
                             "format": {"backgroundColor": {"red": 0.96, "green": 0.8, "blue": 0.8}}})
         print(f"{'would mark' if preview else 'marked'}: {company} | {title} ({why})")
     if formats:

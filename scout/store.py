@@ -18,6 +18,8 @@ COLUMNS = [
     # Added for Agent 2 (kept at the end so older rows stay lined up):
     "Follow-up message", "Outreach date", "Job description (for agents)",
     "Priority",
+    # Filled by the contacts job (python -m scout.contacts):
+    "Hiring manager", "CEO / founder", "Recruiter", "Contacts checked",
 ]
 
 
@@ -123,7 +125,7 @@ class SheetStore:
             counts[label] = counts.get(label, 0) + 1
             if r.get("Priority") != label:
                 values.append({"range": rowcol_to_a1(r["_row"], col), "values": [[label]]})
-            formats.append({"range": f"A{r['_row']}:AB{r['_row']}",
+            formats.append({"range": f"A{r['_row']}:AF{r['_row']}",
                             "format": {"backgroundColor": PRIORITY_COLOURS[label]}})
         if values:
             self.ws.batch_update(values, value_input_option="USER_ENTERED")
@@ -133,7 +135,7 @@ class SheetStore:
 
     def clear(self) -> None:
         """Remove every job row, keep the header."""
-        self.ws.batch_clear(["A2:AB"])
+        self.ws.batch_clear(["A2:AF"])
 
     def append(self, jobs: list[Job]) -> None:
         """Insert new jobs at the top (under the header), newest first, so the latest is always on top."""
