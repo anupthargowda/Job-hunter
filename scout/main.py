@@ -26,8 +26,8 @@ def load_settings() -> dict:
         return yaml.safe_load(f)
 
 
-def load_companies() -> list[dict]:
-    with (ROOT / "config" / "companies.csv").open(newline="") as f:
+def load_companies(path: str = "") -> list[dict]:
+    with (ROOT / (path or "config/companies.csv")).open(newline="") as f:
         return [row for row in csv.DictReader(f) if row.get("slug") and row.get("ats")]
 
 
@@ -135,10 +135,11 @@ def write_run_summary(raw: list[Job], saved: list[Job], errors: list[str]) -> No
         f.write("\n".join(lines) + "\n")
 
 
-def check_companies() -> None:
-    """Try every company in companies.csv once and report which slugs work."""
+def check_companies(path: str = "") -> None:
+    """Try every company in companies.csv (or another file) once and report which slugs work."""
     ok, bad = 0, []
-    for company in load_companies():
+    companies = load_companies(path) if path else load_companies()
+    for company in companies:
         reader = BOARD_READERS.get(company["ats"].strip().lower())
         try:
             n = len(reader(company)) if reader else 0
@@ -148,19 +149,21 @@ def check_companies() -> None:
             print(f"FAIL  {company['name']:<28} {exc}")
             bad.append(f"{company['name']}: {exc}")
     print(f"\n{ok} working, {len(bad)} failing")
-    notify.send_errors(bad)
+    if not path:
+        notify.send_errors(bad)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Job Scout - Agent 1")
     parser.add_argument("--check-companies", action="store_true", help="test every company slug and report")
+    parser.add_argument("--probe", default="", help="test the companies in another CSV, no alerts")
     parser.add_argument("--no-notify", action="store_true", help="don't send Telegram messages")
     parser.add_argument("--rebuild", action="store_true", help="clear the sheet and re-check all jobs with today's rules")
     parser.add_argument("--test-telegram", action="store_true", help="send one test message to your phone")
     args = parser.parse_args()
 
-    if args.check_companies:
-        check_companies()
+    if args.check_companies or args.probe:
+        check_companies(args.probe)
         return
     if args.test_telegram:
         ok = notify._send("<b>Job Scout is connected</b>\nYour daily shortlist will arrive here every morning at 7:00 AM.")
