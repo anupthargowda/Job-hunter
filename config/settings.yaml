@@ -15,9 +15,9 @@ sources:                 # turn a source off with false
   jobicy: true
   working_nomads: true
   arbeitnow: true
-  jobtech_sweden: true   # Sweden's public employment service
+  jobtech_sweden: false  # Sweden's public employment service
   google_jobs: true      # needs the SERPAPI_KEY secret (free plan, about 8 searches a day)
-  eures: true            # EU's official job portal (Sweden, Denmark, Finland, Netherlands)
+  eures: false           # EU's official job portal (Sweden, Denmark, Finland, Netherlands)
 
 funded_days: 30
 funded_max_companies: 80
@@ -30,8 +30,8 @@ google_searches:
   - {q: "senior product manager remote", location: "India"}
   - {q: "AI product manager", location: "Bengaluru, Karnataka, India"}
   - {q: "forward deployed product manager", location: "India"}
-  - {q: "product manager visa sponsorship", location: "Netherlands"}
-  - {q: "senior product manager English", location: "Berlin, Germany"}
+  - {q: "remote product manager work from home", location: "India"}
+  - {q: "product manager remote US company", location: "India"}
 
 eures_keywords: [product manager, product owner]
 
