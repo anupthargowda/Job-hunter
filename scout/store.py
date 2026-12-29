@@ -17,7 +17,31 @@ COLUMNS = [
     "Recruiter / hiring manager", "Recruiter LinkedIn search", "Contact email", "Draft note", "My notes",
     # Added for Agent 2 (kept at the end so older rows stay lined up):
     "Follow-up message", "Outreach date", "Job description (for agents)",
+    "Priority",
 ]
+
+
+def priority_label(posted: str | date | None, today: date | None = None) -> str:
+    """Priority 1 = posted in the last 7 days, Priority 2 = 8 to 21 days ago, Older = before that."""
+    today = today or date.today()
+    if isinstance(posted, str):
+        try:
+            posted = date.fromisoformat(posted[:10])
+        except ValueError:
+            posted = None
+    if posted is None:
+        return "Priority 2"
+    age = (today - posted).days
+    if age <= 7:
+        return "Priority 1"
+    if age <= 21:
+        return "Priority 2"
+    return "Older"
+
+
+PRIORITY_COLOURS = {"Priority 1": {"red": 0.85, "green": 0.94, "blue": 0.83},   # light green
+                    "Priority 2": {"red": 1.0, "green": 0.95, "blue": 0.8},     # light yellow
+                    "Older": {"red": 1.0, "green": 1.0, "blue": 1.0}}
 
 STATUSES = ["New", "Shortlisted", "Check eligibility", "Interested", "Outreach ready", "Contacted",
             "Applied", "Interview", "Offer", "Rejected", "Not interested", "Closed"]
@@ -32,6 +56,7 @@ def to_row(job: Job) -> list[str]:
         job.fit_reason, job.gaps, " | ".join(job.key_requirements),
         "", "", "", "", "",
         "", "", job.description[:4000],
+        priority_label(job.posted.date() if job.posted else None),
     ]
 
 
@@ -85,9 +110,30 @@ class SheetStore:
     def seen_ids(self) -> set[str]:
         return set(self.ws.col_values(1)[1:])
 
+    def refresh_priority(self) -> dict:
+        """Re-label every row by age and colour it: green = Priority 1, yellow = Priority 2.
+        Rows marked Not eligible keep their red."""
+        from gspread.utils import rowcol_to_a1
+        col = COLUMNS.index("Priority") + 1
+        values, formats, counts = [], [], {}
+        for r in self.rows():
+            if r.get("Eligibility") == "Not eligible":
+                continue
+            label = priority_label(r.get("Date posted") or None)
+            counts[label] = counts.get(label, 0) + 1
+            if r.get("Priority") != label:
+                values.append({"range": rowcol_to_a1(r["_row"], col), "values": [[label]]})
+            formats.append({"range": f"A{r['_row']}:AB{r['_row']}",
+                            "format": {"backgroundColor": PRIORITY_COLOURS[label]}})
+        if values:
+            self.ws.batch_update(values, value_input_option="USER_ENTERED")
+        for i in range(0, len(formats), 200):
+            self.ws.batch_format(formats[i:i + 200])
+        return counts
+
     def clear(self) -> None:
         """Remove every job row, keep the header."""
-        self.ws.batch_clear(["A2:AA"])
+        self.ws.batch_clear(["A2:AB"])
 
     def append(self, jobs: list[Job]) -> None:
         """Insert new jobs at the top (under the header), newest first, so the latest is always on top."""

@@ -1,6 +1,6 @@
 # Job Scout settings. Edit these values; no code changes needed.
 
-max_age_days: 7          # only jobs posted in the last 7 days
+max_age_days: 21         # jobs posted in the last 21 days (last 7 days = Priority 1, green)
 min_score: 7             # 0-10; jobs at or above this go to the daily shortlist
 min_save_score: 4        # jobs scoring below this are not saved at all
 digest_size: 10          # how many jobs the phone message shows

@@ -183,6 +183,8 @@ def main() -> None:
     raw = collect(settings, errors)
     saved, shortlist, checked = process(raw, settings, db.seen_ids())
     db.append(saved)
+    if hasattr(db, "refresh_priority"):
+        print("Priority:", db.refresh_priority())
 
     write_run_summary(raw, saved, errors)
     stats = {"date": date.today().isoformat(), "new": checked, "kept": len(saved)}
