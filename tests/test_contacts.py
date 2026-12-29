@@ -22,3 +22,9 @@ def test_best_apply_link_prefers_company_site():
     assert best_apply_link(opts) == "https://jobs.lever.co/acme/1"
     assert best_apply_link(opts[:2]) == "https://in.linkedin.com/jobs/1"
     assert is_aggregator("https://www.iimjobs.com/j/1")
+
+
+def test_agency_ats_link_kept():
+    from scout.sources.google_jobs import is_aggregator
+    assert not is_aggregator("https://jobs.lever.co/jobgether/123/apply")
+    assert is_aggregator("https://jobgether.com/offer/123")

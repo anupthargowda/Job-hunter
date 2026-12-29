@@ -34,6 +34,18 @@ def add_manual(path: str = "config/manual_jobs.csv") -> None:
     print(f"Added {len(new)} jobs")
 
 
+def restore_links() -> None:
+    """Put back two Jobgether Lever links that fix-links replaced by mistake on 29 Dec."""
+    store = open_store()
+    good = {"32a76fbd": "https://jobs.lever.co/jobgether/32a76fbd-2d3d-4d5d-8b01-da842bf78c52/apply",
+            "41a28258": "https://jobs.lever.co/jobgether/41a28258-8b1d-43b1-a533-10ad270a4206/apply"}
+    for r in store.rows():
+        for k, link in good.items():
+            if k in r.get("Job link", ""):
+                store.update_row(r["_row"], {"Apply link": link})
+                print(f"restored row {r['_row']} | {r['Company']} | {r['Job title']}")
+
+
 def fix_links() -> None:
     """Rows whose Apply link is a copy site (IIM Jobs, BeBee...): point Apply link to a careers-page search."""
     from .sources.google_jobs import careers_search, is_aggregator
@@ -118,7 +130,9 @@ def cleanup(preview: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) >= 2 and sys.argv[1] == "fix-links":
+    if len(sys.argv) >= 2 and sys.argv[1] == "restore-links":
+        restore_links()
+    elif len(sys.argv) >= 2 and sys.argv[1] == "fix-links":
         fix_links()
     elif len(sys.argv) >= 2 and sys.argv[1] == "add-manual":
         add_manual()

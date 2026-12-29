@@ -31,8 +31,15 @@ AGGREGATORS = ("iimjobs", "bebee", "resumly", "adzuna", "talent.com", "jobrapido
                "careerjet", "jooble", "hirist", "dailyremote", "remoterocketship", "builtin", "learn4good")
 
 
+ATS = ("lever.co", "greenhouse.io", "ashbyhq.com", "workable.com", "smartrecruiters.com", "myworkdayjobs.com",
+       "kula.ai", "keka.com", "darwinbox", "zohorecruit", "freshteam", "recruitee.com", "bamboohr.com")
+
+
 def is_aggregator(link: str) -> bool:
-    return any(a in (link or "").lower() for a in AGGREGATORS)
+    low = (link or "").lower()
+    if any(a in low for a in ATS):
+        return False   # a real application form, even if the employer is a job agency
+    return any(a in low for a in AGGREGATORS)
 
 
 def best_apply_link(options: list[dict]) -> str:
