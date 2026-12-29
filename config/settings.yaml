@@ -15,6 +15,7 @@ sources:                 # turn a source off with false
   jobicy: true
   working_nomads: true
   arbeitnow: true
+  rss_boards: true      # We Work Remotely, Jobspresso, NoDesk
   jobtech_sweden: false  # Sweden's public employment service
   google_jobs: true      # needs the SERPAPI_KEY secret (free plan, about 8 searches a day)
   eures: false           # EU's official job portal (Sweden, Denmark, Finland, Netherlands)

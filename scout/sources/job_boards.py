@@ -231,6 +231,7 @@ def eures(settings: dict) -> list[Job]:
 
 
 from .google_jobs import google_jobs  # noqa: E402
+from .rss_boards import rss_boards  # noqa: E402
 
 BOARDS = {
     "google_jobs": google_jobs,
@@ -240,6 +241,7 @@ BOARDS = {
     "jobicy": jobicy,
     "working_nomads": working_nomads,
     "arbeitnow": arbeitnow,
+    "rss_boards": rss_boards,
     "jobtech_sweden": jobtech_sweden,
     "eures": eures,
 }

@@ -94,6 +94,17 @@ def offline(monkeypatch):
     monkeypatch.setattr(company_boards, "get_json", fake_get_json)
     monkeypatch.setattr(job_boards, "get_json", fake_get_json)
     monkeypatch.setattr(job_boards, "post_json", lambda url, body, timeout=30: FIXTURES[url.split("/")[2]] if body["keywords"][0]["keyword"] == "product manager" else {"jvs": []})
+    from scout.sources import rss_boards as rss
+    from email.utils import format_datetime
+    feed = ("<rss><channel><item><title>FeedCo: Senior Product Manager</title><link>https://example.com/rss/1</link>"
+            f"<pubDate>{format_datetime(NOW)}</pubDate><region>Anywhere in the World</region>"
+            "<description>Remote AI product role</description></item></channel></rss>")
+
+    class FakeResp:
+        text = feed
+        def raise_for_status(self):
+            pass
+    monkeypatch.setattr(rss.requests, "get", lambda url, timeout=30, headers=None: FakeResp())
     monkeypatch.setattr(main, "load_companies", lambda: [
         {"name": "GHCo", "ats": "greenhouse", "slug": "ghco", "size": "1000+"},
         {"name": "LeverCo", "ats": "lever", "slug": "leverco", "size": "1000+"},
@@ -119,7 +130,8 @@ def test_collects_every_source():
     raw, *_ , errors = run()
     assert errors == []
     assert {j.source for j in raw} == {"Greenhouse", "Lever", "Ashby", "Remotive", "Remote OK", "Himalayas", "Jobicy",
-                                        "Working Nomads", "Arbeitnow", "Arbetsförmedlingen", "EURES"}
+                                        "Working Nomads", "Arbeitnow", "Arbetsförmedlingen", "EURES",
+                                        "We Work Remotely", "Jobspresso", "NoDesk"}
 
 
 def test_filters_drop_ineligible_wrong_role_and_old_jobs():
@@ -191,3 +203,10 @@ def test_new_sources_labelled():
     assert by_title(saved, "Senior Product Manager (m/w/d)").eligibility == "Visa sponsorship"  # Arbeitnow
     eu = next(j for j in saved if j.source == "EURES")
     assert eu.location == "Sweden" and eu.eligibility == "Check"
+
+
+def test_rss_feed_parsed():
+    raw, *_ = run()
+    j = next(j for j in raw if j.source == "We Work Remotely")
+    assert (j.company, j.title, j.location) == ("FeedCo", "Senior Product Manager", "Anywhere in the World")
+    assert j.posted is not None

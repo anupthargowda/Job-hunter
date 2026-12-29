@@ -35,3 +35,7 @@ for u in URLS:
         print(f"{r.status_code} | {kind:5} | items {items:4} | {len(r.text):7} bytes | {u}")
     except Exception as exc:
         print(f"ERR  | {exc.__class__.__name__} | {u}")
+
+from scout.sources.rss_boards import rss_boards
+for j in rss_boards({})[:400]:
+    print("JOB |", j.source, "|", j.company, "|", j.title, "|", j.location, "|", j.posted)
