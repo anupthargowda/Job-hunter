@@ -104,6 +104,7 @@ def offline(monkeypatch):
 def run():
     settings = {**main.load_settings(), "remote_only": False}
     settings["min_save_score"] = 0  # keep every eligible sample job so each rule can be checked
+    settings["sources"] = {k: True for k in settings["sources"]}  # test every reader, even ones switched off
     errors = []
     raw = main.collect(settings, errors)
     saved, shortlist, checked = main.process(raw, settings, seen=set())
