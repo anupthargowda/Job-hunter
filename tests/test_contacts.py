@@ -37,3 +37,9 @@ def test_people_from_sheet():
     ppl = people_from_sheet(row)
     assert [p["name"] for p in ppl] == ["Asha Rao", "Ravi K"]
     assert ppl[0]["linkedin"].endswith("/asha") and ppl[1]["email"] == "ravi@acme.com"
+
+
+def test_fake_handle_names_rejected():
+    from scout.outreach import real_name
+    assert not real_name("SaphirePuma Wuat")
+    assert real_name("Richie Khandelwal") and real_name("John McDonald")

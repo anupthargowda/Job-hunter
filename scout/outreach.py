@@ -174,6 +174,8 @@ def real_name(name: str) -> bool:
         return False
     if any(w.lower() in _NOT_NAMES for w in words):
         return False
+    if any(re.search(r"[a-z][A-Z]", w) and not re.match(r"^(Mc|Mac|De|Di|Le|La|O')", w) for w in words):
+        return False   # made-up handles like 'SaphirePuma'
     return all(w[0].isupper() and w.replace("-", "").replace("'", "").isalpha() for w in words)
 
 
