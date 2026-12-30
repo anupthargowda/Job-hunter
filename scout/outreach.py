@@ -27,6 +27,16 @@ from .sources.base import USER_AGENT
 
 TRIGGER = {"interested", "approved"}
 MAX_PER_DAY = 10
+# Drafts go to the Outreach tab. Set outreach_telegram: true in config/settings.yaml to also get them on Telegram.
+def _telegram_on() -> bool:
+    try:
+        import yaml
+        return bool((yaml.safe_load(open("config/settings.yaml")) or {}).get("outreach_telegram", False))
+    except (OSError, ImportError):
+        return False
+
+
+TELEGRAM = _telegram_on()
 ME = "Anuptha"
 
 # Real results from the resume, picked by what the job is about. (keywords, short line for the note, longer line)
@@ -282,7 +292,30 @@ def draft_message(item: dict) -> str:
     return "\n".join(lines)
 
 
+def people_from_sheet(row: dict) -> list[dict]:
+    """Contacts the contacts job already put in the Jobs tab (no extra searches needed)."""
+    people = []
+    for col, role in (("Hiring manager", "Hiring manager"), ("CEO / founder", "CEO / founder"), ("Recruiter", "Recruiter")):
+        cell = row.get(col, "") or ""
+        if not cell or cell.startswith("Not found"):
+            continue
+        for block in cell.split("\n\n"):
+            lines = [l.strip() for l in block.splitlines() if l.strip()]
+            if len(lines) < 2 or " – " not in lines[0]:
+                continue
+            name, title = lines[0].split(" – ", 1)
+            contact = lines[1]
+            people.append({"name": name, "role": role, "title": title,
+                           "linkedin": contact if contact.startswith("http") else "",
+                           "email": contact if "@" in contact and not contact.startswith("http") else ""})
+            break   # one person per role
+    return people
+
+
 def people_for_job(row: dict, text: str) -> list[dict]:
+    from_sheet = people_from_sheet(row)
+    if from_sheet:
+        return from_sheet
     names, emails = find_contacts(text)
     people = [{"name": n, "role": "Contact named in the posting", "title": "", "linkedin": "",
                "email": emails[0] if emails and n.split()[0].lower() in emails[0] else ""} for n in names]
@@ -364,7 +397,7 @@ def run(max_people: int = MAX_PER_DAY) -> None:
     made = 0
 
     for row in rows:
-        if row["Status"].strip().lower() not in TRIGGER or made >= max_people:
+        if row["Status"].strip().lower() not in TRIGGER or made >= max_people or row.get("Outreach date"):
             continue
         text = row.get("Job description (for agents)") or fetch_description(row["Job link"])
         job = {"title": row["Job title"], "company": row["Company"], "location": row["Location"],
@@ -383,13 +416,16 @@ def run(max_people: int = MAX_PER_DAY) -> None:
                 "Version": "1", "My feedback": "", "Created": today, "Updated": today, "Sent": "",
                 "Job ID": row["Job ID"], "Job link": row["Job link"],
             }
-            item["Telegram message"] = notify.send_with_buttons(draft_message(item), item["ID"], "" if item["Email"] else item["LinkedIn"])
+            if TELEGRAM:
+                item["Telegram message"] = notify.send_with_buttons(draft_message(item), item["ID"], "" if item["Email"] else item["LinkedIn"])
+            else:
+                item["Status"], item["Telegram message"] = "Draft ready", ""
             new_items.append(item)
             made += 1
             print(f"Draft ({source}) for {item['Person'] or 'search'} ({item['Role']}) at {row['Company']}")
         tab.append(new_items)
-        db.update_row(row["_row"], {
-            "Status": "Outreach ready", "Outreach date": today,
+        db.update_row(row["_row"], {   # your Status stays as you set it
+            "Outreach date": today,
             "Recruiter / hiring manager": "\n".join(f"{p['role']}: {p['name'] or '-'} {p['title']}".strip()
                                                     for p in people),
             "Recruiter LinkedIn search": "\n".join(f"{l}: {u}" for l, u in linkedin_links(row["Company"], [])),
@@ -406,7 +442,7 @@ def run(max_people: int = MAX_PER_DAY) -> None:
             sent = date.fromisoformat(when[:10])
         except ValueError:
             continue
-        if date.today() - sent >= timedelta(days=7):  # about 5 working days
+        if TELEGRAM and date.today() - sent >= timedelta(days=7):  # about 5 working days
             notify._send(f"<b>Follow-up reminder</b>: no update on {html.escape(row['Job title'])} at "
                          f"{html.escape(row['Company'])} since {sent:%d %b}. The follow-up messages are in the "
                          f"Outreach tab, or change the Status if you heard back.")

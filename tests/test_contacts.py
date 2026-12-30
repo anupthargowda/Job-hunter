@@ -28,3 +28,12 @@ def test_agency_ats_link_kept():
     from scout.sources.google_jobs import is_aggregator
     assert not is_aggregator("https://jobs.lever.co/jobgether/123/apply")
     assert is_aggregator("https://jobgether.com/offer/123")
+
+
+def test_people_from_sheet():
+    from scout.outreach import people_from_sheet
+    row = {"Hiring manager": "Asha Rao – Director of Product\nhttps://in.linkedin.com/in/asha",
+           "CEO / founder": "Not found. Search: https://x", "Recruiter": "Ravi K – Talent Partner\nravi@acme.com"}
+    ppl = people_from_sheet(row)
+    assert [p["name"] for p in ppl] == ["Asha Rao", "Ravi K"]
+    assert ppl[0]["linkedin"].endswith("/asha") and ppl[1]["email"] == "ravi@acme.com"

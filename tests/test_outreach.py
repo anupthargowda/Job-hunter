@@ -48,6 +48,7 @@ def _setup(tmp_path, monkeypatch, people=None, gemini=None):
     monkeypatch.setattr(outreach, "searches_left", lambda key: 100)
     monkeypatch.setattr(outreach, "find_people", lambda company, key: people or [])
     monkeypatch.setattr(outreach.ai, "generate_json", gemini or (lambda prompt: None))
+    monkeypatch.setattr(outreach, "TELEGRAM", True)
     return db, sent, buttons
 
 
@@ -55,7 +56,7 @@ def test_run_end_to_end(tmp_path, monkeypatch):
     db, sent, buttons = _setup(tmp_path, monkeypatch)
     outreach.run()
     rows = db.rows()
-    assert rows[0]["Status"] == "Outreach ready"
+    assert rows[0]["Status"] == "Interested" and rows[0]["Outreach date"]   # her status is kept
     items = store.open_outreach_tab(db).rows()
     assert len(items) == 1 and items[0]["Person"] == "Anita Rao" and items[0]["Email"] == "anita.rao@acme.ai"
     assert items[0]["Status"] == "Awaiting approval" and items[0]["Telegram message"] == "42"
@@ -113,3 +114,12 @@ def test_find_people_parses_google_results(monkeypatch):
     assert ("Hiring manager", "Pranay Prateek", "Co-founder", "https://in.linkedin.com/in/pranay") in people
     assert ("Recruiter", "Neha K", "Talent Acquisition", "https://in.linkedin.com/in/neha-k") in people
     assert all("OtherCo" not in p[2] for p in people) and len(calls) == 2
+
+
+def test_no_telegram_by_default(tmp_path, monkeypatch):
+    db, sent, buttons = _setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(outreach, "TELEGRAM", False)
+    outreach.run()
+    items = store.open_outreach_tab(db).rows()
+    assert len(items) == 1 and items[0]["Status"] == "Draft ready"
+    assert buttons == [] and sent == []

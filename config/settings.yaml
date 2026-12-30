@@ -292,3 +292,6 @@ gap_keywords:            # each one found costs 1 point and is listed as a gap
   - native german
   - fluent german
   - fluent french
+
+# Agent 2 puts drafts in the Outreach tab. true = also send them to Telegram with Approve/Change/Skip.
+outreach_telegram: false
