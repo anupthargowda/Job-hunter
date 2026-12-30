@@ -23,7 +23,7 @@ on:
 jobs:
   scout:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,6 +41,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           HUNTER_API_KEY: ${{ secrets.HUNTER_API_KEY }}
           MATCH: ${{ github.event.inputs.match }}
+          PYTHONUNBUFFERED: "1"
           STATUS: ${{ github.event.inputs.status }}
         run: |
           if [ "${{ github.event.schedule }}" = "45 9 * * *" ]; then

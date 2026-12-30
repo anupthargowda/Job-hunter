@@ -64,16 +64,20 @@ def pick_model(key: str) -> str:
     return _model_cache
 
 
+_failures = 0   # after 2 failed drafts in one run, stop waiting on Gemini and use templates
+
+
 def generate_json(prompt: str) -> Optional[dict]:
     """Ask Gemini for a JSON object. Returns None if Gemini is not set up or fails."""
+    global _failures
     key = _key()
-    if not key:
+    if not key or _failures >= 2:
         return None
     last = None
     for attempt in range(3):  # Gemini's free tier is often briefly busy (503): wait and try again
         try:
             model = pick_model(key)
-            resp = requests.post(f"{API}/{model}:generateContent", params={"key": key}, timeout=90, json={
+            resp = requests.post(f"{API}/{model}:generateContent", params={"key": key}, timeout=45, json={
                 "contents": [{"parts": [{"text": prompt}]}],
                 "generationConfig": {"temperature": 0.6, "responseMimeType": "application/json"},
             })
@@ -87,6 +91,7 @@ def generate_json(prompt: str) -> Optional[dict]:
             last = exc
             if attempt < 2:
                 time.sleep(10 * (attempt + 1))
+    _failures += 1
     print(f"Gemini not used ({last.__class__.__name__ if last else 'busy'}: {str(last)[:120] if last else ''})")
     return None
 
