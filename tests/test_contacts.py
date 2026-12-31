@@ -43,3 +43,11 @@ def test_fake_handle_names_rejected():
     from scout.outreach import real_name
     assert not real_name("SaphirePuma Wuat")
     assert real_name("Richie Khandelwal") and real_name("John McDonald")
+
+
+def test_connection_note_titles_clean():
+    from scout.outreach import connection_note
+    n = connection_note("Mike", "Computacenter - Product Manager - Automation & Artificial Intelligence", "Computacenter", "x")
+    assert "Computacenter - Product" not in n and len(n) <= 200 and "Automation  " not in n
+    n = connection_note("", "Senior Product Manager (f/m/d)", "1074 Amgen Technology Pvt Ltd.", "x")
+    assert "(f/m/d)" not in n and "Ltd.." not in n and "1074" not in n

@@ -182,12 +182,27 @@ def real_name(name: str) -> bool:
 NOTE_LIMIT = 200   # LinkedIn free accounts allow 200 characters in a connection note
 
 
+def short_title(title: str, company: str, limit: int) -> str:
+    """'Computacenter - Product Manager - Automation & AI' -> 'Product Manager - Automation & AI', cut at a word."""
+    t = re.sub(r"\s*\((?:f/m/d|m/f/d|m/w/d|w/m/d|all genders)\)", "", title, flags=re.I)
+    if company and t.lower().startswith(company.lower()):
+        t = t[len(company):].lstrip(" -–|:")
+    t = re.sub(r"\s+", " ", t).strip()
+    if len(t) <= limit:
+        return t
+    cut = t[:limit].rsplit(" ", 1)[0].rstrip(" -–,&/")
+    return cut
+
+
 def connection_note(first_name: str, title: str, company: str, short: str) -> str:
     hi = f"Hi {first_name}," if first_name else "Hi,"
+    company = re.sub(r"^\d+\s+", "", company).rstrip(". ")
+    title = short_title(title, company, 60)
     options = [
         f"{hi} Senior PM, I've {short}. Applied for the {title} role at {company}. Would love to connect. {PORTFOLIO} - {ME}",
-        f"{hi} Senior PM in AI products. Applied for the {title[:45]} role at {company}. Would love to connect. {PORTFOLIO} - {ME}",
-        f"{hi} applied for the {title[:40]} role at {company}. Would love to connect. {PORTFOLIO} - {ME}",
+        f"{hi} Senior PM in AI products. Applied for the {title} role at {company}. Would love to connect. {PORTFOLIO} - {ME}",
+        f"{hi} Senior PM in AI products. Applied for the {short_title(title, company, 35)} role at {company}. Would love to connect. {PORTFOLIO} - {ME}",
+        f"{hi} applied for the {short_title(title, company, 30)} role at {company}. Would love to connect. {PORTFOLIO} - {ME}",
     ]
     return next((n for n in options if len(n) <= NOTE_LIMIT), options[-1][:NOTE_LIMIT])
 
@@ -269,15 +284,15 @@ def fit_note(note: str) -> str:
     return (cut + "." + tail)[:NOTE_LIMIT]
 
 
-def shorten_notes() -> None:
+def shorten_notes(redo_all: bool = True) -> None:
     """Make existing Outreach-tab connection notes fit 200 characters."""
     db = store.open_store()
     tab = store.open_outreach_tab(db)
     n = 0
     for r in tab.rows():
         note = r.get("LinkedIn note", "")
-        if r.get("Status") in ("Draft ready", "Awaiting approval") and len(note) > NOTE_LIMIT:
-            first = r["Person"].split()[0] if r.get("Person") else ""
+        if r.get("Status") in ("Draft ready", "Awaiting approval") and (redo_all or len(note) > NOTE_LIMIT):
+            first = r["Person"].split()[0] if r.get("Person") and real_name(r["Person"]) else ""
             short, _ = pick_highlight(r.get("Job title", ""))
             new = connection_note(first, r["Job title"], r["Company"], short)
             tab.update_row(r["_row"], {"LinkedIn note": new})
