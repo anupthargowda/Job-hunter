@@ -23,7 +23,7 @@ def test_highlight_matches_the_job():
 def test_note_fits_linkedin_limit():
     note = outreach.connection_note("Marten", "Principal Product Manager - Conversation AI and Voice Agents Platform",
                                     "HighLevel", outreach.HIGHLIGHTS[1][1])
-    assert len(note) <= 300 and note.startswith("Hi Marten,") and "HighLevel" in note
+    assert len(note) <= 200 and note.startswith("Hi Marten,") and "HighLevel" in note
 
 
 def test_follow_up_asks_salary_only_abroad():
@@ -60,7 +60,7 @@ def test_run_end_to_end(tmp_path, monkeypatch):
     items = store.open_outreach_tab(db).rows()
     assert len(items) == 1 and items[0]["Person"] == "Anita Rao" and items[0]["Email"] == "anita.rao@acme.ai"
     assert items[0]["Status"] == "Awaiting approval" and items[0]["Telegram message"] == "42"
-    assert items[0]["LinkedIn note"].startswith("Hi Anita,") and len(items[0]["LinkedIn note"]) <= 300
+    assert items[0]["LinkedIn note"].startswith("Hi Anita,") and len(items[0]["LinkedIn note"]) <= 200
     assert len(buttons) == 1 and "Anita Rao" in buttons[0][0]
     assert "reminded" in rows[1]["Outreach date"] and any("Follow-up reminder" in s for s in sent)
     outreach.run()                                           # second run: nothing repeated
@@ -80,7 +80,7 @@ def test_each_person_gets_own_draft(tmp_path, monkeypatch):
     items = store.open_outreach_tab(db).rows()
     assert [i["Person"] for i in items] == ["Anita Rao", "Ravi Menon", "Neha Kapoor"]
     notes = [i["LinkedIn note"] for i in items]
-    assert len(set(notes)) == 3 and all(len(n) <= 300 for n in notes)
+    assert len(set(notes)) == 3 and all(len(n) <= 200 for n in notes)
     assert "hiring" in items[1]["LinkedIn note"] and items[1]["LinkedIn"].endswith("/ravi")
     assert len(buttons) == 3
 

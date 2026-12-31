@@ -22,6 +22,6 @@ def test_no_key_means_template(monkeypatch):
     assert ai.generate_json("x") is None
 
 
-def test_fit_note_trims_to_300():
+def test_fit_note_trims_to_200():
     long = "Hi Ravi, " + "I built AI products. " * 30
-    assert len(outreach.fit_note(long)) <= 300
+    assert len(outreach.fit_note(long)) <= 200

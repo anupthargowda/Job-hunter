@@ -3,7 +3,7 @@
 For every job you mark "Interested" in the sheet:
   1. Finds the recruiter / hiring manager named in the posting and any contact email the company published.
   2. Builds LinkedIn search links for the company's recruiters and product leaders (you open them; nothing is scraped).
-  3. Writes a LinkedIn connection note (under 300 characters) and a follow-up message from real resume results.
+  3. Writes a LinkedIn connection note (under 200 characters) and a follow-up message from real resume results.
   4. Saves it all to the sheet, sets Status to "Outreach ready" and sends it to your phone.
 
 It never sends anything on LinkedIn or by email. You review and send.
@@ -179,16 +179,17 @@ def real_name(name: str) -> bool:
     return all(w[0].isupper() and w.replace("-", "").replace("'", "").isalpha() for w in words)
 
 
+NOTE_LIMIT = 200   # LinkedIn free accounts allow 200 characters in a connection note
+
+
 def connection_note(first_name: str, title: str, company: str, short: str) -> str:
     hi = f"Hi {first_name}," if first_name else "Hi,"
-    note = (f"{hi} I'm a Senior PM in Bangalore and have {short}. I'm interested in the {title} role at "
-            f"{company} and would love to connect. Portfolio: {PORTFOLIO} - {ME}")
-    if len(note) > 300:
-        note = (f"{hi} Senior PM here; I've {short}. Keen on the {title[:60]} role at {company}. "
-                f"Would love to connect. {PORTFOLIO} - {ME}")
-    if len(note) > 300:
-        note = f"{hi} Senior PM keen on the {title[:60]} role at {company}. Would love to connect. {PORTFOLIO} - {ME}"
-    return note[:300]
+    options = [
+        f"{hi} Senior PM, I've {short}. Applied for the {title} role at {company}. Would love to connect. {PORTFOLIO} - {ME}",
+        f"{hi} Senior PM in AI products. Applied for the {title[:45]} role at {company}. Would love to connect. {PORTFOLIO} - {ME}",
+        f"{hi} applied for the {title[:40]} role at {company}. Would love to connect. {PORTFOLIO} - {ME}",
+    ]
+    return next((n for n in options if len(n) <= NOTE_LIMIT), options[-1][:NOTE_LIMIT])
 
 
 def follow_up(first_name: str, title: str, company: str, long: str, abroad_no_salary: bool,
@@ -252,18 +253,37 @@ def template_drafts(person: dict, job: dict) -> dict:
 
 
 def fit_note(note: str) -> str:
-    """LinkedIn allows 300 characters in a connection note. The portfolio link always stays in."""
+    """LinkedIn allows 200 characters in a connection note (free account). The portfolio link always stays in."""
     note = (note or "").strip()
     if PORTFOLIO not in note:
         body = re.sub(r"\s*-\s*Anuptha\s*$", "", note).rstrip(" .")
         note = f"{body}. {PORTFOLIO} - Anuptha"
-    if len(note) <= 300:
+    if len(note) <= NOTE_LIMIT:
         return note
     tail = f" {PORTFOLIO} - Anuptha"
     body = note[: note.index(PORTFOLIO)].rstrip(" .")
-    room = 300 - len(tail) - 1
+    room = NOTE_LIMIT - len(tail) - 1
     cut = body[:room].rsplit(". ", 1)[0].rstrip(" .")
-    return (cut + "." + tail)[:300]
+    if len(cut) > room:
+        cut = body[:room].rsplit(" ", 1)[0]
+    return (cut + "." + tail)[:NOTE_LIMIT]
+
+
+def shorten_notes() -> None:
+    """Make existing Outreach-tab connection notes fit 200 characters."""
+    db = store.open_store()
+    tab = store.open_outreach_tab(db)
+    n = 0
+    for r in tab.rows():
+        note = r.get("LinkedIn note", "")
+        if r.get("Status") in ("Draft ready", "Awaiting approval") and len(note) > NOTE_LIMIT:
+            first = r["Person"].split()[0] if r.get("Person") else ""
+            short, _ = pick_highlight(r.get("Job title", ""))
+            new = connection_note(first, r["Job title"], r["Company"], short)
+            tab.update_row(r["_row"], {"LinkedIn note": new})
+            n += 1
+            print(f"{r['Company']} | {r['Person']} | {len(new)} chars | {new}")
+    print(f"Shortened {n} notes")
 
 
 def make_drafts(person: dict, job: dict) -> tuple[dict, str]:
@@ -287,7 +307,7 @@ def draft_message(item: dict) -> str:
     else:
         lines.append("🔗 <b>LinkedIn draft</b>. No email found, so this one is for LinkedIn. "
                      "Tap <b>Open profile</b> below, then Connect, Add a note, and paste.")
-        lines.append(f"\n<b>Connection note</b> ({len(item['LinkedIn note'])}/300), tap to copy:\n"
+        lines.append(f"\n<b>Connection note</b> ({len(item['LinkedIn note'])}/200), tap to copy:\n"
                      f"<code>{e(item['LinkedIn note'])}</code>")
         lines.append(f"\n<b>Message once they accept</b>, tap to copy:\n<code>{e(item['Follow-up message'])}</code>")
     lines.append(f"\nVersion {item['Version']}. Tap ✏️ Change and reply with what to change.")

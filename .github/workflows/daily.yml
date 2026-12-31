@@ -9,7 +9,7 @@ on:
       mode:
         description: "What to run"
         type: choice
-        options: [daily-run, outreach, check-companies, rebuild-sheet, test-telegram, list-jobs, set-status, redo-outreach, cleanup-preview, cleanup, probe-companies, probe-feeds, find-contacts, add-manual, fix-links, restore-links]
+        options: [daily-run, outreach, check-companies, rebuild-sheet, test-telegram, list-jobs, set-status, redo-outreach, cleanup-preview, cleanup, probe-companies, probe-feeds, find-contacts, add-manual, fix-links, restore-links, shorten-notes]
         default: daily-run
       match:
         description: "set-status only: text from the company or job title"
@@ -54,6 +54,8 @@ jobs:
             python -m scout.main --test-telegram
           elif [ "${{ github.event.inputs.mode }}" = "redo-outreach" ]; then
             python -m scout.sheet_tools redo-outreach && python -m scout.outreach
+          elif [ "${{ github.event.inputs.mode }}" = "shorten-notes" ]; then
+            python -c "from scout.outreach import shorten_notes; shorten_notes()"
           elif [ "${{ github.event.inputs.mode }}" = "restore-links" ]; then
             python -m scout.sheet_tools restore-links
           elif [ "${{ github.event.inputs.mode }}" = "fix-links" ]; then
