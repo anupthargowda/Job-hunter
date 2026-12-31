@@ -284,6 +284,29 @@ def fit_note(note: str) -> str:
     return (cut + "." + tail)[:NOTE_LIMIT]
 
 
+def tidy_outreach() -> None:
+    """Fix two odd job titles, mark fake contacts Skipped, and refresh the old Telegram text column."""
+    db = store.open_store()
+    tab = store.open_outreach_tab(db)
+    for r in tab.rows():
+        if r.get("Status") not in ("Draft ready", "Awaiting approval"):
+            continue
+        changes = {}
+        note = r.get("LinkedIn note", "")
+        new = note.replace("Product Manager Remote · Bangalore, India role", "Product Manager role")
+        new = new.replace("Lead Product Manager — role at ESA- Jones Lang LaSalle Property Consultants (India) Pvt Ltd",
+                          "Lead Product Manager role at JLL")
+        if new != note:
+            changes["LinkedIn note"] = new
+        if r.get("Person") and not real_name(r["Person"]):
+            changes["Status"] = "Skipped"
+        if r.get("Telegram message"):
+            changes["Telegram message"] = ""
+        if changes:
+            tab.update_row(r["_row"], changes)
+            print(f"tidied | {r['Company']} | {r['Person']} | {', '.join(changes)} | {changes.get('LinkedIn note', '')}")
+
+
 def shorten_notes(redo_all: bool = True) -> None:
     """Make existing Outreach-tab connection notes fit 200 characters."""
     db = store.open_store()

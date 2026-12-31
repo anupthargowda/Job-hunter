@@ -55,7 +55,7 @@ jobs:
           elif [ "${{ github.event.inputs.mode }}" = "redo-outreach" ]; then
             python -m scout.sheet_tools redo-outreach && python -m scout.outreach
           elif [ "${{ github.event.inputs.mode }}" = "shorten-notes" ]; then
-            python -c "from scout.outreach import shorten_notes; shorten_notes()"
+            python -c "from scout.outreach import shorten_notes, tidy_outreach; shorten_notes(); tidy_outreach()"
           elif [ "${{ github.event.inputs.mode }}" = "restore-links" ]; then
             python -m scout.sheet_tools restore-links
           elif [ "${{ github.event.inputs.mode }}" = "fix-links" ]; then
