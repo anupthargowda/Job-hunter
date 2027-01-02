@@ -81,7 +81,7 @@ def test_csv_store_roundtrip(tmp_path):
 def test_company_list_is_well_formed():
     rows = main.load_companies()
     assert len(rows) >= 40
-    assert {r["ats"] for r in rows} <= {"greenhouse", "lever", "ashby", "workable", "recruitee", "smartrecruiters"}
+    assert {r["ats"] for r in rows} <= {"greenhouse", "lever", "ashby", "workable", "recruitee", "smartrecruiters", "teamtailor"}
     slugs = [(r["ats"], r["slug"]) for r in rows]
     assert len(slugs) == len(set(slugs)), "duplicate company rows"
 
