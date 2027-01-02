@@ -5,7 +5,7 @@ from .filters import eligibility, role_ok
 from .main import load_companies
 from .sources.company_boards import BOARD_READERS
 
-SWEDISH = {"Lovable", "Legora", "Kry", "Detectify", "Storytel", "Anyfin", "Hedvig", "Paradox Interactive", "Tibber",
+SWEDISH = {"Truecaller", "Lovable", "Legora", "Kry", "Detectify", "Storytel", "Anyfin", "Hedvig", "Paradox Interactive", "Tibber",
            "Qliro", "Pinmeto", "Polestar", "H&M Group", "Carla", "Tracklib", "Brite Payments", "Neo4j", "Pleo"}
 s = yaml.safe_load(open("config/settings.yaml"))
 for c in load_companies():

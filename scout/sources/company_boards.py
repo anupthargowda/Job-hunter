@@ -119,8 +119,14 @@ def recruitee(company: dict) -> list[Job]:
 
 def smartrecruiters(company: dict) -> list[Job]:
     slug = company["slug"]
-    data = get_json(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings", params={"limit": 100})
-    items = data.get("content", []) if isinstance(data, dict) else []
+    items: list = []
+    for offset in range(0, 1000, 100):   # big employers (H&M, Bosch...) have hundreds of postings
+        data = get_json(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings",
+                        params={"limit": 100, "offset": offset})
+        page = data.get("content", []) if isinstance(data, dict) else []
+        items += page
+        if len(page) < 100:
+            break
     if not items:
         raise SourceError("api.smartrecruiters.com: no postings under this name")
     jobs = []
