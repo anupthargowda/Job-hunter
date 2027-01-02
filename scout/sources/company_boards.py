@@ -141,5 +141,40 @@ def smartrecruiters(company: dict) -> list[Job]:
     return jobs
 
 
-BOARD_READERS = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby,
+def teamtailor(company: dict) -> list[Job]:
+    """Teamtailor career sites (used by many Swedish companies) publish an RSS feed at /jobs.rss.
+    slug = the career site's address, e.g. careers.mentimeter.com or mentimeter.teamtailor.com."""
+    import xml.etree.ElementTree as ET
+    from email.utils import parsedate_to_datetime
+
+    import requests
+
+    from .base import USER_AGENT
+    host = company["slug"].replace("https://", "").rstrip("/")
+    try:
+        r = requests.get(f"https://{host}/jobs.rss", timeout=30, headers={"User-Agent": USER_AGENT})
+        r.raise_for_status()
+        root = ET.fromstring(r.content)
+    except Exception as exc:
+        raise SourceError(f"Teamtailor {host}: {exc.__class__.__name__}") from exc
+    jobs = []
+    for item in root.iter("item"):
+        get = lambda tag: (item.findtext(tag) or "").strip()
+        locs = [el.text or "" for el in item.iter() if el.tag.rsplit("}", 1)[-1] in ("location", "city", "name") and el.text]
+        remote = " ".join(el.text or "" for el in item.iter() if el.tag.rsplit("}", 1)[-1] in ("remoteStatus", "remote-status"))
+        try:
+            posted = parsedate_to_datetime(get("pubDate"))
+        except (TypeError, ValueError):
+            posted = None
+        jobs.append(Job(
+            title=get("title"), company=company["name"], source="Teamtailor",
+            url=get("link"), apply_url=get("link"),
+            location=", ".join(dict.fromkeys(l.strip() for l in locs if l.strip())) + (f" ({remote})" if remote else ""),
+            description=clean_text(get("description")), posted=posted,
+            company_website=company.get("website", ""), company_size=company.get("size", "size unknown"),
+        ))
+    return jobs
+
+
+BOARD_READERS = {"teamtailor": teamtailor, "greenhouse": greenhouse, "lever": lever, "ashby": ashby,
                  "workable": workable, "recruitee": recruitee, "smartrecruiters": smartrecruiters}
